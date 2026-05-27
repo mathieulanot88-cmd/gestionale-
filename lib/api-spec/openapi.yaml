@@ -278,6 +278,13 @@ paths:
       operationId: getDashboardSummary
       tags: [dashboard]
       summary: Get dashboard summary statistics
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Date in YYYY-MM-DD format (defaults to today)
       responses:
         "200":
           description: Dashboard summary

@@ -5,8 +5,8 @@ import { GetDashboardSummaryResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
-router.get("/dashboard/summary", async (_req, res): Promise<void> => {
-  const today = new Date().toISOString().split("T")[0];
+router.get("/dashboard/summary", async (req, res): Promise<void> => {
+  const today = (typeof req.query.date === "string" && req.query.date) ? req.query.date : new Date().toISOString().split("T")[0];
 
   const [totalTablesCount] = await db
     .select({ count: sql<number>`count(*)::int` })

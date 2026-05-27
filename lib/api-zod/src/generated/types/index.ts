@@ -8,6 +8,7 @@
 
 export * from './dashboardSummary';
 export * from './dashboardSummaryStatusBreakdown';
+export * from './getDashboardSummaryParams';
 export * from './getTablesAvailabilityParams';
 export * from './healthStatus';
 export * from './listReservationsParams';

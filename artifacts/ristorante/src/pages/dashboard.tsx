@@ -1,23 +1,44 @@
-import { useGetDashboardSummary } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import { useGetDashboardSummary, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Link } from "wouter";
-import { Users, LayoutGrid, CheckCircle2, Clock, XCircle, ArrowRight } from "lucide-react";
-import { format } from "date-fns";
+import { Users, LayoutGrid, CheckCircle2, Clock, XCircle, ArrowRight, CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { format, addDays, isToday } from "date-fns";
 import { it } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 
 export function Dashboard() {
-  const { data: summary, isLoading, isError } = useGetDashboardSummary();
+  const [date, setDate] = useState<Date>(new Date());
+  const formattedDate = format(date, "yyyy-MM-dd");
+  const isTodaySelected = isToday(date);
+
+  const { data: summary, isLoading, isError } = useGetDashboardSummary(
+    { date: formattedDate },
+    { query: { queryKey: getGetDashboardSummaryQueryKey({ date: formattedDate }) } }
+  );
+
+  const handlePrevDay = () => setDate(d => addDays(d, -1));
+  const handleNextDay = () => setDate(d => addDays(d, 1));
+
+  const headingLabel = isTodaySelected
+    ? "Oggi"
+    : format(date, "EEEE d MMMM", { locale: it });
+
+  const reservationLabel = isTodaySelected ? "Prenotazioni Oggi" : "Prenotazioni";
+  const coversLabel = isTodaySelected ? "Coperti Oggi" : "Coperti";
+  const upcomingLabel = isTodaySelected ? "Prossime Prenotazioni" : "Prenotazioni del giorno";
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-serif font-bold text-foreground">Oggi</h1>
+        <Skeleton className="h-10 w-64" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-xl" />
-          ))}
+          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-xl" />)}
         </div>
         <Skeleton className="h-96 w-full rounded-xl" />
       </div>
@@ -34,13 +55,61 @@ export function Dashboard() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* Header with date navigation */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-foreground tracking-tight">Oggi</h1>
-          <p className="text-muted-foreground">{format(new Date(), "EEEE, d MMMM yyyy", { locale: it })}</p>
+          <h1 className="text-3xl font-serif font-bold text-foreground tracking-tight capitalize">{headingLabel}</h1>
+          <p className="text-muted-foreground">{format(date, "EEEE, d MMMM yyyy", { locale: it })}</p>
+        </div>
+
+        <div className="flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handlePrevDay} data-testid="btn-prev-day">
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn("gap-2 font-medium px-3 h-8", isTodaySelected && "text-primary")}
+                data-testid="btn-date-picker"
+              >
+                <CalendarIcon className="h-4 w-4" />
+                {isTodaySelected ? "Oggi" : format(date, "dd/MM/yyyy")}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="single"
+                selected={date}
+                onSelect={(d) => d && setDate(d)}
+                initialFocus
+                locale={it}
+              />
+              {!isTodaySelected && (
+                <div className="p-2 border-t">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-primary"
+                    onClick={() => setDate(new Date())}
+                    data-testid="btn-go-to-today"
+                  >
+                    Torna a oggi
+                  </Button>
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
+
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleNextDay} data-testid="btn-next-day">
+            <ChevronRight className="h-4 w-4" />
+          </Button>
         </div>
       </div>
 
+      {/* Stats cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-6 flex flex-col gap-2">
@@ -49,7 +118,8 @@ export function Dashboard() {
               <LayoutGrid className="w-4 h-4" />
             </div>
             <div className="text-3xl font-bold text-foreground">
-              {summary.availableTablesCount} <span className="text-muted-foreground text-xl font-normal">/ {summary.totalTablesCount}</span>
+              {summary.availableTablesCount}
+              <span className="text-muted-foreground text-xl font-normal"> / {summary.totalTablesCount}</span>
             </div>
           </CardContent>
         </Card>
@@ -57,7 +127,7 @@ export function Dashboard() {
         <Card>
           <CardContent className="p-6 flex flex-col gap-2">
             <div className="flex justify-between items-center text-muted-foreground">
-              <span className="text-sm font-medium">Prenotazioni Oggi</span>
+              <span className="text-sm font-medium">{reservationLabel}</span>
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div className="text-3xl font-bold text-foreground">{summary.reservationsTodayCount}</div>
@@ -67,7 +137,7 @@ export function Dashboard() {
         <Card>
           <CardContent className="p-6 flex flex-col gap-2">
             <div className="flex justify-between items-center text-muted-foreground">
-              <span className="text-sm font-medium">Coperti Oggi</span>
+              <span className="text-sm font-medium">{coversLabel}</span>
               <Users className="w-4 h-4" />
             </div>
             <div className="text-3xl font-bold text-foreground">{summary.coversTodayCount}</div>
@@ -96,20 +166,21 @@ export function Dashboard() {
         </Card>
       </div>
 
+      {/* Upcoming reservations */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-serif font-semibold text-foreground">Prossime Prenotazioni</h2>
-            <Link href="/prenotazioni" className="text-sm text-primary hover:underline flex items-center gap-1">
+            <h2 className="text-xl font-serif font-semibold text-foreground">{upcomingLabel}</h2>
+            <Link href={`/prenotazioni?date=${formattedDate}`} className="text-sm text-primary hover:underline flex items-center gap-1">
               Vedi tutte <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          
+
           <Card>
             {summary.upcomingReservations.length === 0 ? (
               <div className="p-8 text-center text-muted-foreground flex flex-col items-center gap-2">
                 <Clock className="w-8 h-8 opacity-20" />
-                <p>Nessuna prenotazione imminente.</p>
+                <p>Nessuna prenotazione per questo giorno.</p>
               </div>
             ) : (
               <ul className="divide-y border-t-0">
@@ -122,19 +193,15 @@ export function Dashboard() {
                       <div>
                         <p className="font-semibold text-foreground">{res.customerName}</p>
                         <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
-                          <span className="flex items-center gap-1">
-                            <Users className="w-3 h-3" /> {res.guestsCount}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <LayoutGrid className="w-3 h-3" /> Tavolo {res.tableNumber}
-                          </span>
+                          <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {res.guestsCount}</span>
+                          <span className="flex items-center gap-1"><LayoutGrid className="w-3 h-3" /> Tavolo {res.tableNumber}</span>
                         </div>
                       </div>
                     </div>
                     <div>
-                      {res.status === 'confirmed' && <Badge variant="secondary" className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800">Confermata</Badge>}
-                      {res.status === 'pending' && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800">In Attesa</Badge>}
-                      {res.status === 'cancelled' && <Badge variant="destructive">Cancellata</Badge>}
+                      {res.status === "confirmed" && <Badge variant="secondary" className="bg-green-100 text-green-800 hover:bg-green-100 border-green-200">Confermata</Badge>}
+                      {res.status === "pending" && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100 border-yellow-200">In Attesa</Badge>}
+                      {res.status === "cancelled" && <Badge variant="destructive">Cancellata</Badge>}
                     </div>
                   </li>
                 ))}
