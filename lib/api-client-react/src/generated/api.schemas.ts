@@ -95,6 +95,12 @@ export interface TableAvailability {
   reservationId?: number | null;
   /** @nullable */
   customerName?: string | null;
+  /** @nullable */
+  guestsCount?: number | null;
+  /** @nullable */
+  intolerances?: string | null;
+  /** @nullable */
+  dietType?: string | null;
 }
 
 export type ReservationStatus = typeof ReservationStatus[keyof typeof ReservationStatus];
@@ -104,6 +110,19 @@ export const ReservationStatus = {
   confirmed: 'confirmed',
   pending: 'pending',
   cancelled: 'cancelled',
+} as const;
+
+/**
+ * Dietary preference
+ * @nullable
+ */
+export type ReservationDietType = typeof ReservationDietType[keyof typeof ReservationDietType] | null;
+
+
+export const ReservationDietType = {
+  none: 'none',
+  vegetarian: 'vegetarian',
+  vegan: 'vegan',
 } as const;
 
 export interface Reservation {
@@ -122,6 +141,16 @@ export interface Reservation {
   status: ReservationStatus;
   /** @nullable */
   notes?: string | null;
+  /**
+     * Comma-separated list of food intolerances
+     * @nullable
+     */
+  intolerances?: string | null;
+  /**
+     * Dietary preference
+     * @nullable
+     */
+  dietType?: ReservationDietType;
   createdAt: string;
 }
 
@@ -134,6 +163,15 @@ export const ReservationInputStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export type ReservationInputDietType = typeof ReservationInputDietType[keyof typeof ReservationInputDietType];
+
+
+export const ReservationInputDietType = {
+  none: 'none',
+  vegetarian: 'vegetarian',
+  vegan: 'vegan',
+} as const;
+
 export interface ReservationInput {
   tableId: number;
   customerName: string;
@@ -144,6 +182,9 @@ export interface ReservationInput {
   guestsCount: number;
   status?: ReservationInputStatus;
   notes?: string;
+  /** Comma-separated list of food intolerances */
+  intolerances?: string;
+  dietType?: ReservationInputDietType;
 }
 
 export type ReservationUpdateStatus = typeof ReservationUpdateStatus[keyof typeof ReservationUpdateStatus];
@@ -153,6 +194,15 @@ export const ReservationUpdateStatus = {
   confirmed: 'confirmed',
   pending: 'pending',
   cancelled: 'cancelled',
+} as const;
+
+export type ReservationUpdateDietType = typeof ReservationUpdateDietType[keyof typeof ReservationUpdateDietType];
+
+
+export const ReservationUpdateDietType = {
+  none: 'none',
+  vegetarian: 'vegetarian',
+  vegan: 'vegan',
 } as const;
 
 export interface ReservationUpdate {
@@ -165,6 +215,9 @@ export interface ReservationUpdate {
   guestsCount?: number;
   status?: ReservationUpdateStatus;
   notes?: string;
+  /** Comma-separated list of food intolerances */
+  intolerances?: string;
+  dietType?: ReservationUpdateDietType;
 }
 
 export type ReservationWithTableStatus = typeof ReservationWithTableStatus[keyof typeof ReservationWithTableStatus];
@@ -193,6 +246,10 @@ export interface ReservationWithTable {
   status: ReservationWithTableStatus;
   /** @nullable */
   notes?: string | null;
+  /** @nullable */
+  intolerances?: string | null;
+  /** @nullable */
+  dietType?: string | null;
   createdAt: string;
 }
 

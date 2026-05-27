@@ -4,15 +4,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format } from "date-fns";
-import { 
-  useCreateReservation, 
-  useUpdateReservation, 
+import {
+  useCreateReservation,
+  useUpdateReservation,
   useGetReservation,
   useListTables,
   getListReservationsQueryKey,
   getGetTodayReservationsQueryKey,
   getGetTablesAvailabilityQueryKey,
-  getGetDashboardSummaryQueryKey
+  getGetDashboardSummaryQueryKey,
+  useDeleteReservation,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -23,9 +24,34 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Trash2, AlertTriangle, Leaf } from "lucide-react";
 import { Link } from "wouter";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+const COMMON_INTOLERANCES = [
+  { id: "glutine", label: "Glutine (celiaco)" },
+  { id: "lattosio", label: "Lattosio" },
+  { id: "uova", label: "Uova" },
+  { id: "frutta_secca", label: "Frutta secca" },
+  { id: "crostacei", label: "Crostacei" },
+  { id: "pesce", label: "Pesce" },
+  { id: "soia", label: "Soia" },
+  { id: "molluschi", label: "Molluschi" },
+  { id: "sesamo", label: "Sesamo" },
+  { id: "sedano", label: "Sedano" },
+];
 
 const formSchema = z.object({
   customerName: z.string().min(2, "Il nome deve avere almeno 2 caratteri"),
@@ -37,34 +63,50 @@ const formSchema = z.object({
   tableId: z.coerce.number().min(1, "Seleziona un tavolo"),
   status: z.enum(["confirmed", "pending", "cancelled"]),
   notes: z.string().optional(),
+  intolerancesList: z.array(z.string()).optional(),
+  intolerancesOther: z.string().optional(),
+  dietType: z.enum(["none", "vegetarian", "vegan"]).optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+function parseIntolerances(raw: string | null | undefined): { list: string[]; other: string } {
+  if (!raw) return { list: [], other: "" };
+  const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+  const known = COMMON_INTOLERANCES.map(i => i.id);
+  const list = parts.filter(p => known.includes(p));
+  const other = parts.filter(p => !known.includes(p)).join(", ");
+  return { list, other };
+}
+
+function serializeIntolerances(list: string[], other: string): string {
+  const otherParts = other.split(",").map(s => s.trim()).filter(Boolean);
+  return [...list, ...otherParts].join(",");
+}
 
 export function ReservationForm() {
   const [, setLocation] = useLocation();
   const { id } = useParams();
   const isEditing = !!id && id !== "nuova";
   const reservationId = isEditing ? parseInt(id) : undefined;
-  
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Load resources
   const { data: tables } = useListTables();
   const { data: existingReservation, isLoading: isLoadingReservation } = useGetReservation(
     reservationId as number,
-    { query: { enabled: isEditing, queryKey: ['reservation', reservationId] } }
+    { query: { enabled: isEditing, queryKey: ["reservation", reservationId] } }
   );
 
   const createMutation = useCreateReservation();
   const updateMutation = useUpdateReservation();
+  const deleteMutation = useDeleteReservation();
 
-  // Search params parsing for pre-filling from map
   const urlParams = new URLSearchParams(window.location.search);
-  const prefillTableId = urlParams.get('tableId');
-  const prefillDate = urlParams.get('date') || format(new Date(), "yyyy-MM-dd");
-  const prefillTime = urlParams.get('time') || "20:00";
+  const prefillTableId = urlParams.get("tableId");
+  const prefillDate = urlParams.get("date") || format(new Date(), "yyyy-MM-dd");
+  const prefillTime = urlParams.get("time") || "20:00";
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -78,11 +120,15 @@ export function ReservationForm() {
       tableId: prefillTableId ? parseInt(prefillTableId) : 0,
       status: "confirmed",
       notes: "",
+      intolerancesList: [],
+      intolerancesOther: "",
+      dietType: "none",
     },
   });
 
   useEffect(() => {
     if (existingReservation && isEditing) {
+      const { list, other } = parseIntolerances(existingReservation.intolerances);
       form.reset({
         customerName: existingReservation.customerName,
         customerPhone: existingReservation.customerPhone || "",
@@ -91,42 +137,14 @@ export function ReservationForm() {
         time: existingReservation.time,
         guestsCount: existingReservation.guestsCount,
         tableId: existingReservation.tableId,
-        status: existingReservation.status as any,
+        status: existingReservation.status as "confirmed" | "pending" | "cancelled",
         notes: existingReservation.notes || "",
+        intolerancesList: list,
+        intolerancesOther: other,
+        dietType: (existingReservation.dietType as "none" | "vegetarian" | "vegan") || "none",
       });
     }
   }, [existingReservation, isEditing, form]);
-
-  const onSubmit = (values: FormValues) => {
-    if (isEditing) {
-      updateMutation.mutate({
-        id: reservationId as number,
-        data: values
-      }, {
-        onSuccess: () => {
-          toast({ title: "Prenotazione aggiornata", description: "Le modifiche sono state salvate con successo." });
-          invalidateCache();
-          setLocation("/prenotazioni");
-        },
-        onError: () => {
-          toast({ variant: "destructive", title: "Errore", description: "Impossibile aggiornare la prenotazione." });
-        }
-      });
-    } else {
-      createMutation.mutate({
-        data: values
-      }, {
-        onSuccess: () => {
-          toast({ title: "Prenotazione creata", description: "La prenotazione è stata inserita con successo." });
-          invalidateCache();
-          setLocation("/prenotazioni");
-        },
-        onError: () => {
-          toast({ variant: "destructive", title: "Errore", description: "Impossibile creare la prenotazione." });
-        }
-      });
-    }
-  };
 
   const invalidateCache = () => {
     queryClient.invalidateQueries({ queryKey: getListReservationsQueryKey() });
@@ -135,28 +153,117 @@ export function ReservationForm() {
     queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
   };
 
+  const onSubmit = (values: FormValues) => {
+    const intolerances = serializeIntolerances(
+      values.intolerancesList || [],
+      values.intolerancesOther || ""
+    );
+
+    const payload = {
+      customerName: values.customerName,
+      customerPhone: values.customerPhone,
+      customerEmail: values.customerEmail,
+      date: values.date,
+      time: values.time,
+      guestsCount: values.guestsCount,
+      tableId: values.tableId,
+      status: values.status,
+      notes: values.notes,
+      intolerances: intolerances || undefined,
+      dietType: values.dietType === "none" ? undefined : values.dietType,
+    };
+
+    if (isEditing) {
+      updateMutation.mutate({ id: reservationId as number, data: payload }, {
+        onSuccess: () => {
+          toast({ title: "Prenotazione aggiornata", description: "Le modifiche sono state salvate." });
+          invalidateCache();
+          setLocation("/prenotazioni");
+        },
+        onError: () => toast({ variant: "destructive", title: "Errore", description: "Impossibile aggiornare la prenotazione." }),
+      });
+    } else {
+      createMutation.mutate({ data: payload }, {
+        onSuccess: () => {
+          toast({ title: "Prenotazione creata", description: "La prenotazione è stata inserita." });
+          invalidateCache();
+          setLocation("/prenotazioni");
+        },
+        onError: () => toast({ variant: "destructive", title: "Errore", description: "Impossibile creare la prenotazione." }),
+      });
+    }
+  };
+
+  const handleDelete = () => {
+    deleteMutation.mutate({ id: reservationId as number }, {
+      onSuccess: () => {
+        toast({ title: "Prenotazione eliminata" });
+        invalidateCache();
+        setLocation("/prenotazioni");
+      },
+      onError: () => toast({ variant: "destructive", title: "Errore", description: "Impossibile eliminare la prenotazione." }),
+    });
+  };
+
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   if (isEditing && isLoadingReservation) {
-    return <div className="p-8 text-center">Caricamento...</div>;
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
   }
+
+  // Group tables by room for the selector
+  const tablesByRoom = tables?.reduce<Record<string, typeof tables>>((acc, t) => {
+    if (!acc[t.room]) acc[t.room] = [];
+    acc[t.room].push(t);
+    return acc;
+  }, {}) ?? {};
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => setLocation("/prenotazioni")}>
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-foreground">
-            {isEditing ? "Modifica Prenotazione" : "Nuova Prenotazione"}
-          </h1>
-          <p className="text-muted-foreground">Compila i dettagli della prenotazione.</p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => setLocation("/prenotazioni")} data-testid="btn-back">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div>
+            <h1 className="text-3xl font-serif font-bold text-foreground">
+              {isEditing ? "Modifica Prenotazione" : "Nuova Prenotazione"}
+            </h1>
+            <p className="text-muted-foreground">Compila i dettagli della prenotazione.</p>
+          </div>
         </div>
+        {isEditing && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" data-testid="btn-delete-reservation">
+                <Trash2 className="w-5 h-5" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Elimina prenotazione</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Sei sicuro di voler eliminare questa prenotazione? L'operazione non può essere annullata.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Annulla</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  Elimina
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* Cliente */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Dettagli Cliente</CardTitle>
@@ -167,15 +274,14 @@ export function ReservationForm() {
                 name="customerName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nome Cliente *</FormLabel>
+                    <FormLabel>Nome e Cognome *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Mario Rossi" {...field} />
+                      <Input placeholder="Mario Rossi" data-testid="input-customer-name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -184,13 +290,12 @@ export function ReservationForm() {
                     <FormItem>
                       <FormLabel>Telefono</FormLabel>
                       <FormControl>
-                        <Input placeholder="+39 333 1234567" type="tel" {...field} />
+                        <Input placeholder="+39 333 1234567" type="tel" data-testid="input-phone" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                
                 <FormField
                   control={form.control}
                   name="customerEmail"
@@ -198,7 +303,7 @@ export function ReservationForm() {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="mario@example.com" type="email" {...field} />
+                        <Input placeholder="mario@example.com" type="email" data-testid="input-email" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -208,9 +313,10 @@ export function ReservationForm() {
             </CardContent>
           </Card>
 
+          {/* Tavolo e Orario */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Dettagli Tavolo e Orario</CardTitle>
+              <CardTitle className="text-lg">Tavolo e Orario</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -221,13 +327,12 @@ export function ReservationForm() {
                     <FormItem>
                       <FormLabel>Data *</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} />
+                        <Input type="date" data-testid="input-date" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                
                 <FormField
                   control={form.control}
                   name="time"
@@ -235,13 +340,12 @@ export function ReservationForm() {
                     <FormItem>
                       <FormLabel>Ora *</FormLabel>
                       <FormControl>
-                        <Input type="time" {...field} />
+                        <Input type="time" data-testid="input-time" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                
                 <FormField
                   control={form.control}
                   name="guestsCount"
@@ -249,7 +353,7 @@ export function ReservationForm() {
                     <FormItem>
                       <FormLabel>Ospiti *</FormLabel>
                       <FormControl>
-                        <Input type="number" min={1} {...field} />
+                        <Input type="number" min={1} data-testid="input-guests" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -266,15 +370,20 @@ export function ReservationForm() {
                       <FormLabel>Tavolo *</FormLabel>
                       <Select onValueChange={(val) => field.onChange(parseInt(val))} value={field.value?.toString() || ""}>
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger data-testid="select-table">
                             <SelectValue placeholder="Seleziona un tavolo" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {tables?.map((table) => (
-                            <SelectItem key={table.id} value={table.id.toString()}>
-                              Tavolo {table.number} ({table.room}) - Max {table.capacity} p.
-                            </SelectItem>
+                          {Object.entries(tablesByRoom).map(([room, roomTables]) => (
+                            <div key={room}>
+                              <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{room}</div>
+                              {roomTables.map((table) => (
+                                <SelectItem key={table.id} value={table.id.toString()} data-testid={`option-table-${table.id}`}>
+                                  Tavolo {table.number} — max {table.capacity} p.
+                                </SelectItem>
+                              ))}
+                            </div>
                           ))}
                         </SelectContent>
                       </Select>
@@ -282,7 +391,6 @@ export function ReservationForm() {
                     </FormItem>
                   )}
                 />
-
                 <FormField
                   control={form.control}
                   name="status"
@@ -291,7 +399,7 @@ export function ReservationForm() {
                       <FormLabel>Stato *</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger data-testid="select-status">
                             <SelectValue placeholder="Stato" />
                           </SelectTrigger>
                         </FormControl>
@@ -312,9 +420,9 @@ export function ReservationForm() {
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Note</FormLabel>
+                    <FormLabel>Note generali</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Es. Intolleranze, seggiolone, ecc." className="resize-none" {...field} />
+                      <Textarea placeholder="Es. compleanno, seggiolone, richieste speciali…" className="resize-none" data-testid="input-notes" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -323,11 +431,104 @@ export function ReservationForm() {
             </CardContent>
           </Card>
 
-          <div className="flex justify-end gap-4">
-            <Button variant="outline" type="button" onClick={() => setLocation("/prenotazioni")}>
+          {/* Dieta e Intolleranze */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Leaf className="w-5 h-5 text-green-600" />
+                Dieta e Intolleranze
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <FormField
+                control={form.control}
+                name="dietType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tipo di menu</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value ?? "none"}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-diet">
+                          <SelectValue placeholder="Nessuna preferenza" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">Nessuna preferenza</SelectItem>
+                        <SelectItem value="vegetarian">Vegetariano</SelectItem>
+                        <SelectItem value="vegan">Vegano</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2 text-sm font-medium">
+                  <AlertTriangle className="w-4 h-4 text-amber-500" />
+                  Intolleranze alimentari
+                </Label>
+                <FormField
+                  control={form.control}
+                  name="intolerancesList"
+                  render={() => (
+                    <FormItem>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        {COMMON_INTOLERANCES.map((item) => (
+                          <FormField
+                            key={item.id}
+                            control={form.control}
+                            name="intolerancesList"
+                            render={({ field }) => (
+                              <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                                <FormControl>
+                                  <Checkbox
+                                    checked={(field.value ?? []).includes(item.id)}
+                                    onCheckedChange={(checked) => {
+                                      const current = field.value ?? [];
+                                      field.onChange(
+                                        checked
+                                          ? [...current, item.id]
+                                          : current.filter((v) => v !== item.id)
+                                      );
+                                    }}
+                                    data-testid={`checkbox-intolerance-${item.id}`}
+                                  />
+                                </FormControl>
+                                <FormLabel className="font-normal cursor-pointer text-sm">
+                                  {item.label}
+                                </FormLabel>
+                              </FormItem>
+                            )}
+                          />
+                        ))}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="intolerancesOther"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm text-muted-foreground">Altre intolleranze (specifica)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Es. kiwi, senape…" data-testid="input-intolerances-other" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-end gap-4 pb-8">
+            <Button variant="outline" type="button" onClick={() => setLocation("/prenotazioni")} data-testid="btn-cancel">
               Annulla
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending} data-testid="btn-save">
               {isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               <Save className="w-4 h-4 mr-2" />
               Salva Prenotazione

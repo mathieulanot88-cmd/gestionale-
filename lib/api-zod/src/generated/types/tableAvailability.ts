@@ -20,4 +20,10 @@ export interface TableAvailability {
   reservationId?: number | null;
   /** @nullable */
   customerName?: string | null;
+  /** @nullable */
+  guestsCount?: number | null;
+  /** @nullable */
+  intolerances?: string | null;
+  /** @nullable */
+  dietType?: string | null;
 }

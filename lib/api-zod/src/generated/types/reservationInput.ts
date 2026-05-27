@@ -5,6 +5,7 @@
  * API specification for restaurant reservation management
  * OpenAPI spec version: 0.1.0
  */
+import type { ReservationInputDietType } from './reservationInputDietType';
 import type { ReservationInputStatus } from './reservationInputStatus';
 
 export interface ReservationInput {
@@ -17,4 +18,7 @@ export interface ReservationInput {
   guestsCount: number;
   status?: ReservationInputStatus;
   notes?: string;
+  /** Comma-separated list of food intolerances */
+  intolerances?: string;
+  dietType?: ReservationInputDietType;
 }

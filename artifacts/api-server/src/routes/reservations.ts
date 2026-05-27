@@ -34,6 +34,8 @@ router.get("/reservations/today", async (_req, res): Promise<void> => {
       guestsCount: reservationsTable.guestsCount,
       status: reservationsTable.status,
       notes: reservationsTable.notes,
+      intolerances: reservationsTable.intolerances,
+      dietType: reservationsTable.dietType,
       createdAt: reservationsTable.createdAt,
     })
     .from(reservationsTable)
@@ -92,7 +94,8 @@ router.post("/reservations", async (req, res): Promise<void> => {
 });
 
 router.get("/reservations/:id", async (req, res): Promise<void> => {
-  const params = GetReservationParams.safeParse(req.params);
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = GetReservationParams.safeParse({ id: raw });
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
@@ -115,7 +118,8 @@ router.get("/reservations/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/reservations/:id", async (req, res): Promise<void> => {
-  const params = UpdateReservationParams.safeParse(req.params);
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = UpdateReservationParams.safeParse({ id: raw });
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
@@ -145,7 +149,8 @@ router.patch("/reservations/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/reservations/:id", async (req, res): Promise<void> => {
-  const params = DeleteReservationParams.safeParse(req.params);
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = DeleteReservationParams.safeParse({ id: raw });
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;

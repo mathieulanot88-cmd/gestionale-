@@ -14,6 +14,8 @@ export const reservationsTable = pgTable("reservations", {
   guestsCount: integer("guests_count").notNull(),
   status: text("status").notNull().default("confirmed"),
   notes: text("notes"),
+  intolerances: text("intolerances"),
+  dietType: text("diet_type"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

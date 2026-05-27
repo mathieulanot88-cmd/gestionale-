@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, tablesTable } from "@workspace/db";
+import { db, tablesTable, reservationsTable } from "@workspace/db";
 import {
   ListTablesResponse,
   CreateTableBody,
@@ -13,7 +13,6 @@ import {
   GetTablesAvailabilityQueryParams,
   GetTablesAvailabilityResponse,
 } from "@workspace/api-zod";
-import { reservationsTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -52,6 +51,9 @@ router.get("/tables/availability", async (req, res): Promise<void> => {
       available: !reservation,
       reservationId: reservation?.id ?? null,
       customerName: reservation?.customerName ?? null,
+      guestsCount: reservation?.guestsCount ?? null,
+      intolerances: reservation?.intolerances ?? null,
+      dietType: reservation?.dietType ?? null,
     };
   });
 
@@ -70,7 +72,8 @@ router.post("/tables", async (req, res): Promise<void> => {
 });
 
 router.get("/tables/:id", async (req, res): Promise<void> => {
-  const params = GetTableParams.safeParse(req.params);
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = GetTableParams.safeParse({ id: raw });
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
@@ -86,7 +89,8 @@ router.get("/tables/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/tables/:id", async (req, res): Promise<void> => {
-  const params = UpdateTableParams.safeParse(req.params);
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = UpdateTableParams.safeParse({ id: raw });
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
@@ -113,7 +117,8 @@ router.patch("/tables/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/tables/:id", async (req, res): Promise<void> => {
-  const params = DeleteTableParams.safeParse(req.params);
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = DeleteTableParams.safeParse({ id: raw });
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;

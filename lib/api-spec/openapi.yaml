@@ -387,6 +387,12 @@ components:
           type: ["integer", "null"]
         customerName:
           type: ["string", "null"]
+        guestsCount:
+          type: ["integer", "null"]
+        intolerances:
+          type: ["string", "null"]
+        dietType:
+          type: ["string", "null"]
 
     Reservation:
       type: object
@@ -415,6 +421,13 @@ components:
           enum: [confirmed, pending, cancelled]
         notes:
           type: ["string", "null"]
+        intolerances:
+          type: ["string", "null"]
+          description: Comma-separated list of food intolerances
+        dietType:
+          type: ["string", "null"]
+          enum: ["none", "vegetarian", "vegan", null]
+          description: Dietary preference
         createdAt:
           type: string
 
@@ -441,6 +454,12 @@ components:
           enum: [confirmed, pending, cancelled]
         notes:
           type: string
+        intolerances:
+          type: string
+          description: Comma-separated list of food intolerances
+        dietType:
+          type: string
+          enum: [none, vegetarian, vegan]
 
     ReservationUpdate:
       type: object
@@ -464,6 +483,12 @@ components:
           enum: [confirmed, pending, cancelled]
         notes:
           type: string
+        intolerances:
+          type: string
+          description: Comma-separated list of food intolerances
+        dietType:
+          type: string
+          enum: [none, vegetarian, vegan]
 
     ReservationWithTable:
       type: object
@@ -495,6 +520,10 @@ components:
           type: string
           enum: [confirmed, pending, cancelled]
         notes:
+          type: ["string", "null"]
+        intolerances:
+          type: ["string", "null"]
+        dietType:
           type: ["string", "null"]
         createdAt:
           type: string

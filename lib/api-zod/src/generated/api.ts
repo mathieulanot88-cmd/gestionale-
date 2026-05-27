@@ -121,7 +121,10 @@ export const GetTablesAvailabilityResponseItem = zod.object({
   "y": zod.number(),
   "available": zod.boolean(),
   "reservationId": zod.number().nullish(),
-  "customerName": zod.string().nullish()
+  "customerName": zod.string().nullish(),
+  "guestsCount": zod.number().nullish(),
+  "intolerances": zod.string().nullish(),
+  "dietType": zod.string().nullish()
 })
 export const GetTablesAvailabilityResponse = zod.array(GetTablesAvailabilityResponseItem)
 
@@ -145,6 +148,8 @@ export const ListReservationsResponseItem = zod.object({
   "guestsCount": zod.number(),
   "status": zod.enum(['confirmed', 'pending', 'cancelled']),
   "notes": zod.string().nullish(),
+  "intolerances": zod.string().nullish().describe('Comma-separated list of food intolerances'),
+  "dietType": zod.union([zod.literal('none'),zod.literal('vegetarian'),zod.literal('vegan'),zod.literal(null)]).nullish().describe('Dietary preference'),
   "createdAt": zod.string()
 })
 export const ListReservationsResponse = zod.array(ListReservationsResponseItem)
@@ -162,7 +167,9 @@ export const CreateReservationBody = zod.object({
   "time": zod.string(),
   "guestsCount": zod.number(),
   "status": zod.enum(['confirmed', 'pending', 'cancelled']).optional(),
-  "notes": zod.string().optional()
+  "notes": zod.string().optional(),
+  "intolerances": zod.string().optional().describe('Comma-separated list of food intolerances'),
+  "dietType": zod.enum(['none', 'vegetarian', 'vegan']).optional()
 })
 
 
@@ -183,6 +190,8 @@ export const GetTodayReservationsResponseItem = zod.object({
   "guestsCount": zod.number(),
   "status": zod.enum(['confirmed', 'pending', 'cancelled']),
   "notes": zod.string().nullish(),
+  "intolerances": zod.string().nullish(),
+  "dietType": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const GetTodayReservationsResponse = zod.array(GetTodayReservationsResponseItem)
@@ -206,6 +215,8 @@ export const GetReservationResponse = zod.object({
   "guestsCount": zod.number(),
   "status": zod.enum(['confirmed', 'pending', 'cancelled']),
   "notes": zod.string().nullish(),
+  "intolerances": zod.string().nullish().describe('Comma-separated list of food intolerances'),
+  "dietType": zod.union([zod.literal('none'),zod.literal('vegetarian'),zod.literal('vegan'),zod.literal(null)]).nullish().describe('Dietary preference'),
   "createdAt": zod.string()
 })
 
@@ -226,7 +237,9 @@ export const UpdateReservationBody = zod.object({
   "time": zod.string().optional(),
   "guestsCount": zod.number().optional(),
   "status": zod.enum(['confirmed', 'pending', 'cancelled']).optional(),
-  "notes": zod.string().optional()
+  "notes": zod.string().optional(),
+  "intolerances": zod.string().optional().describe('Comma-separated list of food intolerances'),
+  "dietType": zod.enum(['none', 'vegetarian', 'vegan']).optional()
 })
 
 export const UpdateReservationResponse = zod.object({
@@ -240,6 +253,8 @@ export const UpdateReservationResponse = zod.object({
   "guestsCount": zod.number(),
   "status": zod.enum(['confirmed', 'pending', 'cancelled']),
   "notes": zod.string().nullish(),
+  "intolerances": zod.string().nullish().describe('Comma-separated list of food intolerances'),
+  "dietType": zod.union([zod.literal('none'),zod.literal('vegetarian'),zod.literal('vegan'),zod.literal(null)]).nullish().describe('Dietary preference'),
   "createdAt": zod.string()
 })
 
@@ -274,6 +289,8 @@ export const GetDashboardSummaryResponse = zod.object({
   "guestsCount": zod.number(),
   "status": zod.enum(['confirmed', 'pending', 'cancelled']),
   "notes": zod.string().nullish(),
+  "intolerances": zod.string().nullish(),
+  "dietType": zod.string().nullish(),
   "createdAt": zod.string()
 })),
   "statusBreakdown": zod.object({

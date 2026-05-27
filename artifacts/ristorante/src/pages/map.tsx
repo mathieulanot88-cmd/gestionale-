@@ -1,97 +1,351 @@
-import { useState, useMemo } from "react";
-import { useGetTablesAvailability } from "@workspace/api-client-react";
+import { useState, useRef, useCallback, useMemo } from "react";
+import {
+  useGetTablesAvailability,
+  useListTables,
+  useCreateTable,
+  useUpdateTable,
+  useDeleteTable,
+  getListTablesQueryKey,
+  getGetTablesAvailabilityQueryKey,
+} from "@workspace/api-client-react";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, Clock, Users, RefreshCw } from "lucide-react";
+import {
+  Calendar as CalendarIcon, Clock, Users, RefreshCw, Pencil, Plus,
+  Trash2, Check, X, AlertTriangle, Leaf, Sprout, GripVertical,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+type TableShape = "round" | "square" | "rectangular";
+
+interface TableFormData {
+  number: number;
+  capacity: number;
+  shape: TableShape;
+  room: string;
+  x: number;
+  y: number;
+  notes: string;
+}
+
+function getLastName(fullName: string | null | undefined): string {
+  if (!fullName) return "";
+  const parts = fullName.trim().split(" ");
+  return parts.length > 1 ? parts[parts.length - 1] : parts[0];
+}
+
+function TableShape({
+  shape,
+  size,
+}: {
+  shape: TableShape;
+  size: "sm" | "md";
+}) {
+  const base = size === "md" ? "" : "";
+  if (shape === "round") return `rounded-full ${base}`;
+  if (shape === "square") return `rounded-md ${base}`;
+  return `rounded-md ${base}`;
+}
+
+function tableSize(shape: TableShape): { w: number; h: number } {
+  if (shape === "rectangular") return { w: 88, h: 56 };
+  return { w: 64, h: 64 };
+}
+
+function DietBadge({ dietType }: { dietType: string | null | undefined }) {
+  if (!dietType || dietType === "none") return null;
+  if (dietType === "vegan")
+    return (
+      <span title="Vegano" className="absolute -top-1.5 -right-1.5 bg-green-600 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+        <Sprout className="w-2.5 h-2.5 text-white" />
+      </span>
+    );
+  return (
+    <span title="Vegetariano" className="absolute -top-1.5 -right-1.5 bg-green-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+      <Leaf className="w-2.5 h-2.5 text-white" />
+    </span>
+  );
+}
+
+function IntoleranceBadge({ intolerances }: { intolerances: string | null | undefined }) {
+  if (!intolerances) return null;
+  return (
+    <span title={`Intolleranze: ${intolerances.split(",").join(", ")}`} className="absolute -bottom-1.5 -right-1.5 bg-amber-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+      <AlertTriangle className="w-2.5 h-2.5 text-white" />
+    </span>
+  );
+}
 
 export function MapView() {
   const [date, setDate] = useState<Date>(new Date());
   const [time, setTime] = useState("19:30");
-  
+  const [activeRoom, setActiveRoom] = useState<string | null>(null);
+  const [editorMode, setEditorMode] = useState(false);
+
+  // Editor state
+  const [draggingId, setDraggingId] = useState<number | null>(null);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [tablePositions, setTablePositions] = useState<Record<number, { x: number; y: number }>>({});
+  const mapRef = useRef<HTMLDivElement>(null);
+
+  // Dialog state
+  const [editingTable, setEditingTable] = useState<(TableFormData & { id?: number }) | null>(null);
+  const [deletingTableId, setDeletingTableId] = useState<number | null>(null);
+
   const formattedDate = format(date, "yyyy-MM-dd");
-  
-  const { data: tables, isLoading, isError, refetch } = useGetTablesAvailability({
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: tables, isLoading: tablesLoading } = useListTables();
+  const { data: availability, isLoading: availLoading, isError, refetch } = useGetTablesAvailability({
     date: formattedDate,
-    time: time
+    time,
   });
 
+  const createTable = useCreateTable();
+  const updateTable = useUpdateTable();
+  const deleteTable = useDeleteTable();
+
+  const isLoading = tablesLoading || availLoading;
+
+  // Compute rooms from tables list
+  const rooms = useMemo(() => {
+    if (!tables) return [];
+    const r = [...new Set(tables.map(t => t.room))].sort();
+    return r;
+  }, [tables]);
+
+  const currentRoom = activeRoom ?? rooms[0] ?? "";
+
+  // Merge availability data with positions (for dragging)
+  const roomTables = useMemo(() => {
+    if (!availability) return [];
+    return availability.filter(t => t.room === currentRoom).map(t => ({
+      ...t,
+      x: tablePositions[t.tableId]?.x ?? t.x,
+      y: tablePositions[t.tableId]?.y ?? t.y,
+    }));
+  }, [availability, currentRoom, tablePositions]);
+
   const timeOptions = useMemo(() => {
-    const opts = [];
+    const opts: string[] = [];
     for (let h = 12; h <= 23; h++) {
-      opts.push(`${h.toString().padStart(2, '0')}:00`);
-      opts.push(`${h.toString().padStart(2, '0')}:30`);
+      opts.push(`${h.toString().padStart(2, "0")}:00`);
+      opts.push(`${h.toString().padStart(2, "0")}:30`);
     }
     return opts;
   }, []);
 
-  const getTableShape = (shape: string, capacity: number) => {
-    switch (shape) {
-      case 'round':
-        return 'rounded-full';
-      case 'square':
-        return 'rounded-md aspect-square';
-      case 'rectangular':
-      default:
-        return 'rounded-md aspect-video';
+  // Drag handlers
+  const handleMouseDown = useCallback((e: React.MouseEvent, tableId: number, tableX: number, tableY: number) => {
+    if (!editorMode) return;
+    e.preventDefault();
+    const rect = mapRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+    setDraggingId(tableId);
+    setDragOffset({ x: xPct - tableX, y: yPct - tableY });
+  }, [editorMode]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!editorMode || draggingId === null) return;
+    const rect = mapRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const xPct = Math.min(95, Math.max(5, ((e.clientX - rect.left) / rect.width) * 100 - dragOffset.x));
+    const yPct = Math.min(95, Math.max(5, ((e.clientY - rect.top) / rect.height) * 100 - dragOffset.y));
+    setTablePositions(prev => ({ ...prev, [draggingId]: { x: xPct, y: yPct } }));
+  }, [editorMode, draggingId, dragOffset]);
+
+  const handleMouseUp = useCallback(() => {
+    if (draggingId === null) return;
+    const pos = tablePositions[draggingId];
+    if (pos) {
+      updateTable.mutate({ id: draggingId, data: { x: pos.x, y: pos.y } }, {
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() }),
+      });
     }
+    setDraggingId(null);
+  }, [draggingId, tablePositions, updateTable, queryClient]);
+
+  const handleSaveTable = (data: TableFormData & { id?: number }) => {
+    if (data.id) {
+      updateTable.mutate({ id: data.id, data }, {
+        onSuccess: () => {
+          toast({ title: "Tavolo aggiornato" });
+          queryClient.invalidateQueries({ queryKey: getListTablesQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() });
+          setEditingTable(null);
+        },
+        onError: () => toast({ variant: "destructive", title: "Errore aggiornamento tavolo" }),
+      });
+    } else {
+      createTable.mutate({ data }, {
+        onSuccess: () => {
+          toast({ title: "Tavolo aggiunto" });
+          queryClient.invalidateQueries({ queryKey: getListTablesQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() });
+          setEditingTable(null);
+        },
+        onError: () => toast({ variant: "destructive", title: "Errore creazione tavolo" }),
+      });
+    }
+  };
+
+  const handleDeleteTable = (id: number) => {
+    deleteTable.mutate({ id }, {
+      onSuccess: () => {
+        toast({ title: "Tavolo eliminato" });
+        queryClient.invalidateQueries({ queryKey: getListTablesQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() });
+        setDeletingTableId(null);
+      },
+      onError: () => toast({ variant: "destructive", title: "Impossibile eliminare il tavolo" }),
+    });
   };
 
   return (
     <div className="h-full flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 shrink-0">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 shrink-0">
         <div>
           <h1 className="text-3xl font-serif font-bold text-foreground tracking-tight">Mappa Sala</h1>
           <p className="text-muted-foreground">Situazione tavoli per servizio</p>
         </div>
-        
-        <div className="flex items-center gap-3 bg-card p-2 rounded-lg border shadow-sm">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="w-[140px] justify-start text-left font-normal" data-testid="btn-date-picker">
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {format(date, "dd/MM/yyyy")}
+        <div className="flex items-center gap-2">
+          {!editorMode && (
+            <div className="flex items-center gap-2 bg-card p-2 rounded-lg border shadow-sm">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-[140px] justify-start text-left font-normal" data-testid="btn-date-picker">
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {format(date, "dd/MM/yyyy")}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar mode="single" selected={date} onSelect={(d) => d && setDate(d)} initialFocus />
+                </PopoverContent>
+              </Popover>
+              <Select value={time} onValueChange={setTime}>
+                <SelectTrigger className="w-[100px]" data-testid="select-time">
+                  <Clock className="mr-2 h-4 w-4" />
+                  <SelectValue placeholder="Orario" />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeOptions.map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button variant="ghost" size="icon" onClick={() => refetch()} data-testid="btn-refresh-map">
+                <RefreshCw className="h-4 w-4 text-muted-foreground" />
               </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0">
-              <Calendar
-                mode="single"
-                selected={date}
-                onSelect={(d) => d && setDate(d)}
-                initialFocus
-              />
-            </PopoverContent>
-          </Popover>
-
-          <Select value={time} onValueChange={setTime}>
-            <SelectTrigger className="w-[100px]" data-testid="select-time">
-              <Clock className="mr-2 h-4 w-4" />
-              <SelectValue placeholder="Orario" />
-            </SelectTrigger>
-            <SelectContent>
-              {timeOptions.map((t) => (
-                <SelectItem key={t} value={t}>{t}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Button variant="ghost" size="icon" onClick={() => refetch()} data-testid="btn-refresh-map">
-            <RefreshCw className="h-4 w-4 text-muted-foreground" />
+            </div>
+          )}
+          <Button
+            variant={editorMode ? "default" : "outline"}
+            size="sm"
+            onClick={() => setEditorMode(e => !e)}
+            data-testid="btn-editor-mode"
+            className="gap-2"
+          >
+            {editorMode ? <><Check className="w-4 h-4" /> Fine modifica</> : <><Pencil className="w-4 h-4" /> Modifica sala</>}
           </Button>
         </div>
       </div>
 
-      <div className="flex-1 bg-card rounded-xl border shadow-inner overflow-hidden relative min-h-[500px]">
+      {/* Room tabs */}
+      {rooms.length > 1 && (
+        <div className="flex gap-1 mb-3 shrink-0 border-b">
+          {rooms.map(room => (
+            <button
+              key={room}
+              onClick={() => setActiveRoom(room)}
+              data-testid={`tab-room-${room}`}
+              className={cn(
+                "px-4 py-2 text-sm font-medium transition-colors rounded-t-md -mb-px",
+                currentRoom === room
+                  ? "bg-card border border-b-card text-foreground border-border"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              )}
+            >
+              {room}
+            </button>
+          ))}
+          {editorMode && (
+            <button
+              onClick={() => setEditingTable({
+                number: (tables?.length ?? 0) + 1,
+                capacity: 4,
+                shape: "round",
+                room: currentRoom,
+                x: 50,
+                y: 50,
+                notes: "",
+              })}
+              data-testid="btn-add-table"
+              className="ml-auto flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-primary hover:bg-primary/10 rounded-t-md transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Aggiungi tavolo
+            </button>
+          )}
+        </div>
+      )}
+
+      {rooms.length <= 1 && editorMode && (
+        <div className="flex justify-end mb-2 shrink-0">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setEditingTable({
+              number: (tables?.length ?? 0) + 1,
+              capacity: 4,
+              shape: "round",
+              room: currentRoom,
+              x: 50,
+              y: 50,
+              notes: "",
+            })}
+            data-testid="btn-add-table"
+            className="gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            Aggiungi tavolo
+          </Button>
+        </div>
+      )}
+
+      {/* Floor map */}
+      <div className="flex-1 bg-card rounded-xl border shadow-inner overflow-hidden relative min-h-[420px]">
         {isLoading ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm z-10">
+          <div className="absolute inset-0 flex items-center justify-center">
             <RefreshCw className="w-8 h-8 animate-spin text-primary" />
           </div>
         ) : isError ? (
@@ -99,88 +353,389 @@ export function MapView() {
             <p className="text-destructive">Errore nel caricamento della mappa.</p>
           </div>
         ) : (
-          <div className="absolute inset-0 p-8">
-            {/* Floor Map Container */}
+          <div
+            ref={mapRef}
+            className={cn(
+              "absolute inset-0 p-6",
+              editorMode && "bg-amber-50/30"
+            )}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+          >
+            {editorMode && (
+              <div className="absolute top-3 left-3 text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded-full flex items-center gap-1">
+                <GripVertical className="w-3 h-3" />
+                Trascina i tavoli per riposizionarli
+              </div>
+            )}
             <div className="relative w-full h-full bg-sidebar/30 rounded-lg border-2 border-dashed border-border/50">
-              {tables?.map((table) => {
+              {roomTables.map((table) => {
+                const { w, h } = tableSize(table.shape as TableShape);
                 const isAvailable = table.available;
-                return (
-                  <Popover key={table.tableId}>
-                    <PopoverTrigger asChild>
-                      <button
-                        className={cn(
-                          "absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center transition-all hover:scale-105 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
-                          getTableShape(table.shape, table.capacity),
-                          isAvailable 
-                            ? "bg-secondary text-secondary-foreground border-2 border-secondary-border shadow-sm hover:bg-secondary/80" 
-                            : "bg-primary text-primary-foreground border-2 border-primary-border shadow-md",
-                          table.shape === 'rectangular' ? "w-24 h-16" : table.shape === 'square' ? "w-16 h-16" : "w-16 h-16"
-                        )}
-                        style={{ left: `${table.x}%`, top: `${table.y}%` }}
-                        data-testid={`table-${table.tableId}`}
-                      >
-                        <span className="font-serif font-bold text-lg leading-none">{table.tableNumber}</span>
-                        <span className="text-[10px] opacity-70 flex items-center gap-0.5 mt-0.5">
-                          <Users className="w-2.5 h-2.5" /> {table.capacity}
-                        </span>
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 p-4 shadow-xl" sideOffset={5}>
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h4 className="font-serif font-bold text-lg">Tavolo {table.tableNumber}</h4>
-                            <p className="text-xs text-muted-foreground">{table.room}</p>
-                          </div>
-                          <Badge variant={isAvailable ? "secondary" : "default"}>
-                            {isAvailable ? "Libero" : "Occupato"}
-                          </Badge>
-                        </div>
-                        
-                        {!isAvailable && table.customerName && (
-                          <div className="bg-muted p-2 rounded-md text-sm">
-                            <span className="font-medium text-foreground block">{table.customerName}</span>
-                          </div>
-                        )}
-                        
-                        <div className="pt-2">
-                          {isAvailable ? (
-                            <Link href={`/prenotazioni/nuova?tableId=${table.tableId}&date=${formattedDate}&time=${time}`}>
-                              <Button size="sm" className="w-full">Nuova Prenotazione</Button>
-                            </Link>
-                          ) : (
-                            <Link href={table.reservationId ? `/prenotazioni/${table.reservationId}` : `/prenotazioni`}>
-                              <Button size="sm" variant="outline" className="w-full">Dettagli Prenotazione</Button>
-                            </Link>
+                const lastName = getLastName(table.customerName);
+                const isDragging = draggingId === table.tableId;
+
+                const tableEl = (
+                  <div
+                    key={table.tableId}
+                    className="absolute"
+                    style={{
+                      left: `${table.x}%`,
+                      top: `${table.y}%`,
+                      transform: "translate(-50%, -50%)",
+                      width: w,
+                      height: h,
+                      zIndex: isDragging ? 50 : 1,
+                      cursor: editorMode ? "grab" : "pointer",
+                    }}
+                    data-testid={`table-${table.tableId}`}
+                  >
+                    {editorMode ? (
+                      <div className="relative w-full h-full">
+                        <div
+                          onMouseDown={(e) => handleMouseDown(e, table.tableId, table.x, table.y)}
+                          className={cn(
+                            "w-full h-full flex flex-col items-center justify-center transition-all select-none",
+                            table.shape === "round" ? "rounded-full" : "rounded-md",
+                            isDragging
+                              ? "bg-primary/80 text-primary-foreground shadow-2xl scale-110"
+                              : isAvailable
+                              ? "bg-secondary text-secondary-foreground border-2 border-border shadow-sm"
+                              : "bg-primary/70 text-primary-foreground border-2 border-primary shadow-md",
                           )}
+                        >
+                          <span className="font-serif font-bold text-base leading-none">{table.tableNumber}</span>
+                          <span className="text-[10px] opacity-70 flex items-center gap-0.5 mt-0.5">
+                            <Users className="w-2.5 h-2.5" />{table.capacity}
+                          </span>
                         </div>
+                        {/* Edit / Delete buttons in editor mode */}
+                        <button
+                          className="absolute -top-2 -left-2 w-5 h-5 bg-background border border-border rounded-full flex items-center justify-center shadow hover:bg-primary hover:text-primary-foreground transition-colors"
+                          onClick={() => {
+                            const t = tables?.find(tbl => tbl.id === table.tableId);
+                            if (t) setEditingTable({ id: t.id, number: t.number, capacity: t.capacity, shape: t.shape as TableShape, room: t.room, x: t.x, y: t.y, notes: t.notes ?? "" });
+                          }}
+                          data-testid={`btn-edit-table-${table.tableId}`}
+                        >
+                          <Pencil className="w-2.5 h-2.5" />
+                        </button>
+                        <button
+                          className="absolute -bottom-2 -left-2 w-5 h-5 bg-background border border-border rounded-full flex items-center justify-center shadow hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                          onClick={() => setDeletingTableId(table.tableId)}
+                          data-testid={`btn-delete-table-${table.tableId}`}
+                        >
+                          <Trash2 className="w-2.5 h-2.5" />
+                        </button>
                       </div>
-                    </PopoverContent>
-                  </Popover>
+                    ) : (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button className="relative w-full h-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-inherit group">
+                            <div
+                              className={cn(
+                                "w-full h-full flex flex-col items-center justify-center transition-all hover:scale-105 hover:shadow-lg",
+                                table.shape === "round" ? "rounded-full" : "rounded-md",
+                                isAvailable
+                                  ? "bg-secondary text-secondary-foreground border-2 border-border shadow-sm hover:bg-secondary/80"
+                                  : "bg-primary text-primary-foreground border-2 border-primary shadow-md",
+                              )}
+                            >
+                              <span className="font-serif font-bold text-base leading-none">{table.tableNumber}</span>
+                              {!isAvailable && (
+                                <>
+                                  <span className="text-[10px] opacity-80 flex items-center gap-0.5 mt-0.5">
+                                    <Users className="w-2.5 h-2.5" />{table.guestsCount}
+                                  </span>
+                                  {lastName && (
+                                    <span className="text-[9px] opacity-90 font-medium truncate max-w-[80%] mt-0.5">
+                                      {lastName}
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                              {isAvailable && (
+                                <span className="text-[10px] opacity-60 flex items-center gap-0.5 mt-0.5">
+                                  <Users className="w-2.5 h-2.5" />{table.capacity}
+                                </span>
+                              )}
+                            </div>
+                            {/* Diet badge */}
+                            <DietBadge dietType={table.dietType} />
+                            {/* Intolerance badge */}
+                            <IntoleranceBadge intolerances={table.intolerances} />
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-64 p-4 shadow-xl" sideOffset={8}>
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <h4 className="font-serif font-bold text-lg">Tavolo {table.tableNumber}</h4>
+                                <p className="text-xs text-muted-foreground">{table.room}</p>
+                              </div>
+                              <Badge variant={isAvailable ? "secondary" : "default"}>
+                                {isAvailable ? "Libero" : "Occupato"}
+                              </Badge>
+                            </div>
+                            {!isAvailable && table.customerName && (
+                              <div className="bg-muted p-2 rounded-md text-sm space-y-1">
+                                <span className="font-medium text-foreground block">{table.customerName}</span>
+                                {table.guestsCount && (
+                                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                    <Users className="w-3 h-3" />{table.guestsCount} ospiti
+                                  </span>
+                                )}
+                                {table.dietType && table.dietType !== "none" && (
+                                  <span className={cn("text-xs flex items-center gap-1", table.dietType === "vegan" ? "text-green-700" : "text-green-600")}>
+                                    {table.dietType === "vegan" ? <Sprout className="w-3 h-3" /> : <Leaf className="w-3 h-3" />}
+                                    {table.dietType === "vegan" ? "Vegano" : "Vegetariano"}
+                                  </span>
+                                )}
+                                {table.intolerances && (
+                                  <span className="text-xs text-amber-700 flex items-start gap-1">
+                                    <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
+                                    {table.intolerances.split(",").map(s => s.trim()).join(", ")}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            <div className="pt-1">
+                              {isAvailable ? (
+                                <Link href={`/prenotazioni/nuova?tableId=${table.tableId}&date=${formattedDate}&time=${time}`}>
+                                  <Button size="sm" className="w-full" data-testid={`btn-new-reservation-${table.tableId}`}>Nuova Prenotazione</Button>
+                                </Link>
+                              ) : (
+                                <Link href={table.reservationId ? `/prenotazioni/${table.reservationId}` : `/prenotazioni`}>
+                                  <Button size="sm" variant="outline" className="w-full" data-testid={`btn-view-reservation-${table.tableId}`}>Dettagli Prenotazione</Button>
+                                </Link>
+                              )}
+                            </div>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                  </div>
                 );
+
+                return tableEl;
               })}
-              
-              {tables?.length === 0 && (
-                <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
-                  Nessun tavolo configurato nella sala.
+
+              {roomTables.length === 0 && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground gap-2">
+                  <p>Nessun tavolo in questa sala.</p>
+                  {editorMode && (
+                    <Button size="sm" variant="outline" onClick={() => setEditingTable({ number: 1, capacity: 4, shape: "round", room: currentRoom, x: 50, y: 50, notes: "" })}>
+                      <Plus className="w-4 h-4 mr-1" /> Aggiungi primo tavolo
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
           </div>
         )}
       </div>
-      
+
       {/* Legend */}
-      <div className="mt-4 flex gap-4 text-sm text-muted-foreground justify-center shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-secondary rounded border border-secondary-border"></div>
-          <span>Disponibile</span>
+      {!editorMode && (
+        <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground justify-center shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-secondary rounded border border-border" />
+            <span>Disponibile</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-primary rounded border" />
+            <span>Occupato / Riservato</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-4 h-4 bg-green-500 rounded-full flex items-center justify-center">
+              <Leaf className="w-2.5 h-2.5 text-white" />
+            </span>
+            <span>Vegetariano</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-4 h-4 bg-green-600 rounded-full flex items-center justify-center">
+              <Sprout className="w-2.5 h-2.5 text-white" />
+            </span>
+            <span>Vegano</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-4 h-4 bg-amber-500 rounded-full flex items-center justify-center">
+              <AlertTriangle className="w-2.5 h-2.5 text-white" />
+            </span>
+            <span>Intolleranze</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-primary rounded border border-primary-border"></div>
-          <span>Occupato / Riservato</span>
-        </div>
-      </div>
+      )}
+
+      {/* Edit/Create Table Dialog */}
+      {editingTable && (
+        <TableEditDialog
+          data={editingTable}
+          rooms={rooms}
+          onSave={handleSaveTable}
+          onClose={() => setEditingTable(null)}
+          isSaving={createTable.isPending || updateTable.isPending}
+        />
+      )}
+
+      {/* Delete confirmation */}
+      <AlertDialog open={deletingTableId !== null} onOpenChange={() => setDeletingTableId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Elimina tavolo</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sei sicuro? Eliminare questo tavolo rimuoverà anche tutte le prenotazioni associate.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deletingTableId && handleDeleteTable(deletingTableId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Elimina
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+  );
+}
+
+function TableEditDialog({
+  data,
+  rooms,
+  onSave,
+  onClose,
+  isSaving,
+}: {
+  data: TableFormData & { id?: number };
+  rooms: string[];
+  onSave: (d: TableFormData & { id?: number }) => void;
+  onClose: () => void;
+  isSaving: boolean;
+}) {
+  const [form, setForm] = useState<TableFormData & { id?: number }>(data);
+  const [newRoom, setNewRoom] = useState("");
+  const [addingRoom, setAddingRoom] = useState(false);
+
+  const allRooms = useMemo(() => {
+    const set = new Set([...rooms, form.room]);
+    return [...set];
+  }, [rooms, form.room]);
+
+  const handleRoomChange = (val: string) => {
+    if (val === "__new__") {
+      setAddingRoom(true);
+    } else {
+      setForm(f => ({ ...f, room: val }));
+    }
+  };
+
+  const handleConfirmNewRoom = () => {
+    if (newRoom.trim()) {
+      setForm(f => ({ ...f, room: newRoom.trim() }));
+      setAddingRoom(false);
+      setNewRoom("");
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{form.id ? "Modifica Tavolo" : "Aggiungi Tavolo"}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label>Numero tavolo</Label>
+              <Input
+                type="number"
+                min={1}
+                value={form.number}
+                onChange={e => setForm(f => ({ ...f, number: parseInt(e.target.value) || 1 }))}
+                data-testid="input-table-number"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Capienza massima</Label>
+              <Input
+                type="number"
+                min={1}
+                max={20}
+                value={form.capacity}
+                onChange={e => setForm(f => ({ ...f, capacity: parseInt(e.target.value) || 1 }))}
+                data-testid="input-table-capacity"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Forma</Label>
+            <Select value={form.shape} onValueChange={v => setForm(f => ({ ...f, shape: v as TableShape }))}>
+              <SelectTrigger data-testid="select-table-shape">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="round">Rotondo</SelectItem>
+                <SelectItem value="square">Quadrato</SelectItem>
+                <SelectItem value="rectangular">Rettangolare</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Sala</Label>
+            {addingRoom ? (
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Nome nuova sala"
+                  value={newRoom}
+                  onChange={e => setNewRoom(e.target.value)}
+                  data-testid="input-new-room"
+                  onKeyDown={e => { if (e.key === "Enter") handleConfirmNewRoom(); }}
+                />
+                <Button size="icon" variant="outline" onClick={handleConfirmNewRoom}><Check className="w-4 h-4" /></Button>
+                <Button size="icon" variant="ghost" onClick={() => setAddingRoom(false)}><X className="w-4 h-4" /></Button>
+              </div>
+            ) : (
+              <Select value={form.room} onValueChange={handleRoomChange}>
+                <SelectTrigger data-testid="select-table-room">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {allRooms.map(r => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                  <SelectItem value="__new__" className="text-primary font-medium">
+                    <Plus className="w-3 h-3 inline mr-1" />
+                    Aggiungi nuova sala…
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Note</Label>
+            <Input
+              placeholder="Es. Tavolo privato, vicino finestra…"
+              value={form.notes}
+              onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+              data-testid="input-table-notes"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Annulla</Button>
+          <Button onClick={() => onSave(form)} disabled={isSaving} data-testid="btn-save-table">
+            {isSaving && <RefreshCw className="w-4 h-4 mr-2 animate-spin" />}
+            Salva
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

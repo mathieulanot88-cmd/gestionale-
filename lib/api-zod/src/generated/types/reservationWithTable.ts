@@ -24,5 +24,9 @@ export interface ReservationWithTable {
   status: ReservationWithTableStatus;
   /** @nullable */
   notes?: string | null;
+  /** @nullable */
+  intolerances?: string | null;
+  /** @nullable */
+  dietType?: string | null;
   createdAt: string;
 }

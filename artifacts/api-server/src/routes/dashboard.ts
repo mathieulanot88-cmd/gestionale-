@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, reservationsTable, tablesTable } from "@workspace/db";
 import { GetDashboardSummaryResponse } from "@workspace/api-zod";
 
@@ -27,6 +27,8 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
       guestsCount: reservationsTable.guestsCount,
       status: reservationsTable.status,
       notes: reservationsTable.notes,
+      intolerances: reservationsTable.intolerances,
+      dietType: reservationsTable.dietType,
       createdAt: reservationsTable.createdAt,
     })
     .from(reservationsTable)
