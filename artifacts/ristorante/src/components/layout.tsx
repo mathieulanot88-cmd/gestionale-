@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Map as MapIcon, CalendarDays, Plus } from "lucide-react";
+import { LayoutDashboard, Map as MapIcon, CalendarDays, Plus, ChefHat } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -15,6 +15,7 @@ export function Layout({ children }: LayoutProps) {
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/mappa", label: "Mappa", icon: MapIcon },
     { href: "/prenotazioni", label: "Prenotazioni", icon: CalendarDays },
+    { href: "/cucina", label: "Cucina", icon: ChefHat },
   ];
 
   return (
