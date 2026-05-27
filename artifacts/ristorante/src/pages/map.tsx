@@ -82,7 +82,7 @@ function DietBadge({ dietType }: { dietType: string | null | undefined }) {
   if (!dietType || dietType === "none") return null;
   if (dietType === "vegan")
     return (
-      <span title="Vegano" className="absolute -top-1.5 -right-1.5 bg-green-600 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+      <span title="Vegano" className="absolute -top-1.5 -right-1.5 bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
         <Sprout className="w-2.5 h-2.5 text-white" />
       </span>
     );
@@ -554,7 +554,7 @@ export function MapView() {
             <span>Vegetariano</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-4 h-4 bg-green-600 rounded-full flex items-center justify-center">
+            <span className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center">
               <Sprout className="w-2.5 h-2.5 text-white" />
             </span>
             <span>Vegano</span>
