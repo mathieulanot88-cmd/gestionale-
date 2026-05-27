@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: API specification for restaurant reservation management
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: tables
+    description: Table management
+  - name: reservations
+    description: Reservation management
+  - name: dashboard
+    description: Dashboard and summary data
 paths:
   /healthz:
     get:
@@ -24,6 +30,262 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /tables:
+    get:
+      operationId: listTables
+      tags: [tables]
+      summary: List all tables
+      responses:
+        "200":
+          description: List of tables
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Table"
+    post:
+      operationId: createTable
+      tags: [tables]
+      summary: Create a table
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Table"
+
+  /tables/{id}:
+    get:
+      operationId: getTable
+      tags: [tables]
+      summary: Get a table by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Table found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Table"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateTable
+      tags: [tables]
+      summary: Update a table
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Table"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteTable
+      tags: [tables]
+      summary: Delete a table
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /tables/availability:
+    get:
+      operationId: getTablesAvailability
+      tags: [tables]
+      summary: Get table availability for a specific date and time
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            description: Date in YYYY-MM-DD format
+        - name: time
+          in: query
+          required: true
+          schema:
+            type: string
+            description: Time in HH:MM format
+      responses:
+        "200":
+          description: Table availability
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TableAvailability"
+
+  /reservations:
+    get:
+      operationId: listReservations
+      tags: [reservations]
+      summary: List reservations
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Filter by date (YYYY-MM-DD)
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [confirmed, pending, cancelled]
+      responses:
+        "200":
+          description: List of reservations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reservation"
+    post:
+      operationId: createReservation
+      tags: [reservations]
+      summary: Create a reservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  /reservations/today:
+    get:
+      operationId: getTodayReservations
+      tags: [reservations]
+      summary: Get today's reservations with full table info
+      responses:
+        "200":
+          description: Today's reservations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReservationWithTable"
+
+  /reservations/{id}:
+    get:
+      operationId: getReservation
+      tags: [reservations]
+      summary: Get a reservation by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reservation found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateReservation
+      tags: [reservations]
+      summary: Update a reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteReservation
+      tags: [reservations]
+      summary: Delete a reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary statistics
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +296,232 @@ components:
       required:
         - status
 
+    Table:
+      type: object
+      required: [id, number, capacity, x, y, shape, room]
+      properties:
+        id:
+          type: integer
+        number:
+          type: integer
+          description: Table number displayed in the restaurant
+        capacity:
+          type: integer
+          description: Max guests
+        x:
+          type: number
+          description: X position on the floor map (0-100 percentage)
+        y:
+          type: number
+          description: Y position on the floor map (0-100 percentage)
+        shape:
+          type: string
+          enum: [round, square, rectangular]
+        room:
+          type: string
+          description: Room or area name (e.g. "Sala principale", "Terrazza")
+        notes:
+          type: ["string", "null"]
+
+    TableInput:
+      type: object
+      required: [number, capacity, x, y, shape, room]
+      properties:
+        number:
+          type: integer
+        capacity:
+          type: integer
+        x:
+          type: number
+        y:
+          type: number
+        shape:
+          type: string
+          enum: [round, square, rectangular]
+        room:
+          type: string
+        notes:
+          type: string
+
+    TableUpdate:
+      type: object
+      properties:
+        number:
+          type: integer
+        capacity:
+          type: integer
+        x:
+          type: number
+        y:
+          type: number
+        shape:
+          type: string
+          enum: [round, square, rectangular]
+        room:
+          type: string
+        notes:
+          type: string
+
+    TableAvailability:
+      type: object
+      required: [tableId, tableNumber, capacity, room, shape, x, y, available]
+      properties:
+        tableId:
+          type: integer
+        tableNumber:
+          type: integer
+        capacity:
+          type: integer
+        room:
+          type: string
+        shape:
+          type: string
+          enum: [round, square, rectangular]
+        x:
+          type: number
+        y:
+          type: number
+        available:
+          type: boolean
+        reservationId:
+          type: ["integer", "null"]
+        customerName:
+          type: ["string", "null"]
+
+    Reservation:
+      type: object
+      required: [id, tableId, customerName, date, time, guestsCount, status, createdAt]
+      properties:
+        id:
+          type: integer
+        tableId:
+          type: integer
+        customerName:
+          type: string
+        customerPhone:
+          type: ["string", "null"]
+        customerEmail:
+          type: ["string", "null"]
+        date:
+          type: string
+          description: Date in YYYY-MM-DD format
+        time:
+          type: string
+          description: Time in HH:MM format
+        guestsCount:
+          type: integer
+        status:
+          type: string
+          enum: [confirmed, pending, cancelled]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ReservationInput:
+      type: object
+      required: [tableId, customerName, date, time, guestsCount]
+      properties:
+        tableId:
+          type: integer
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: string
+        date:
+          type: string
+        time:
+          type: string
+        guestsCount:
+          type: integer
+        status:
+          type: string
+          enum: [confirmed, pending, cancelled]
+        notes:
+          type: string
+
+    ReservationUpdate:
+      type: object
+      properties:
+        tableId:
+          type: integer
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: string
+        date:
+          type: string
+        time:
+          type: string
+        guestsCount:
+          type: integer
+        status:
+          type: string
+          enum: [confirmed, pending, cancelled]
+        notes:
+          type: string
+
+    ReservationWithTable:
+      type: object
+      required: [id, tableId, tableNumber, room, customerName, date, time, guestsCount, status, createdAt]
+      properties:
+        id:
+          type: integer
+        tableId:
+          type: integer
+        tableNumber:
+          type: integer
+        room:
+          type: string
+        capacity:
+          type: integer
+        customerName:
+          type: string
+        customerPhone:
+          type: ["string", "null"]
+        customerEmail:
+          type: ["string", "null"]
+        date:
+          type: string
+        time:
+          type: string
+        guestsCount:
+          type: integer
+        status:
+          type: string
+          enum: [confirmed, pending, cancelled]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    DashboardSummary:
+      type: object
+      required: [totalTablesCount, availableTablesCount, reservationsTodayCount, coversTodayCount, upcomingReservations, statusBreakdown]
+      properties:
+        totalTablesCount:
+          type: integer
+        availableTablesCount:
+          type: integer
+        reservationsTodayCount:
+          type: integer
+        coversTodayCount:
+          type: integer
+        upcomingReservations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReservationWithTable"
+        statusBreakdown:
+          type: object
+          required: [confirmed, pending, cancelled]
+          properties:
+            confirmed:
+              type: integer
+            pending:
+              type: integer
+            cancelled:
+              type: integer

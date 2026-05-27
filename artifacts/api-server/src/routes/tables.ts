@@ -1,0 +1,135 @@
+import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
+import { db, tablesTable } from "@workspace/db";
+import {
+  ListTablesResponse,
+  CreateTableBody,
+  GetTableParams,
+  GetTableResponse,
+  UpdateTableParams,
+  UpdateTableBody,
+  UpdateTableResponse,
+  DeleteTableParams,
+  GetTablesAvailabilityQueryParams,
+  GetTablesAvailabilityResponse,
+} from "@workspace/api-zod";
+import { reservationsTable } from "@workspace/db";
+
+const router: IRouter = Router();
+
+router.get("/tables", async (_req, res): Promise<void> => {
+  const tables = await db.select().from(tablesTable).orderBy(tablesTable.number);
+  res.json(ListTablesResponse.parse(tables));
+});
+
+router.get("/tables/availability", async (req, res): Promise<void> => {
+  const parsed = GetTablesAvailabilityQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { date, time } = parsed.data;
+
+  const tables = await db.select().from(tablesTable).orderBy(tablesTable.number);
+  const reservations = await db
+    .select()
+    .from(reservationsTable)
+    .where(eq(reservationsTable.date, date));
+
+  const availability = tables.map((table) => {
+    const reservation = reservations.find(
+      (r) => r.tableId === table.id && r.status !== "cancelled"
+    );
+    return {
+      tableId: table.id,
+      tableNumber: table.number,
+      capacity: table.capacity,
+      room: table.room,
+      shape: table.shape,
+      x: table.x,
+      y: table.y,
+      available: !reservation,
+      reservationId: reservation?.id ?? null,
+      customerName: reservation?.customerName ?? null,
+    };
+  });
+
+  res.json(GetTablesAvailabilityResponse.parse(availability));
+});
+
+router.post("/tables", async (req, res): Promise<void> => {
+  const parsed = CreateTableBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [table] = await db.insert(tablesTable).values(parsed.data).returning();
+  res.status(201).json(GetTableResponse.parse(table));
+});
+
+router.get("/tables/:id", async (req, res): Promise<void> => {
+  const params = GetTableParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [table] = await db.select().from(tablesTable).where(eq(tablesTable.id, params.data.id));
+  if (!table) {
+    res.status(404).json({ error: "Table not found" });
+    return;
+  }
+
+  res.json(GetTableResponse.parse(table));
+});
+
+router.patch("/tables/:id", async (req, res): Promise<void> => {
+  const params = UpdateTableParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const parsed = UpdateTableBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [table] = await db
+    .update(tablesTable)
+    .set(parsed.data)
+    .where(eq(tablesTable.id, params.data.id))
+    .returning();
+
+  if (!table) {
+    res.status(404).json({ error: "Table not found" });
+    return;
+  }
+
+  res.json(UpdateTableResponse.parse(table));
+});
+
+router.delete("/tables/:id", async (req, res): Promise<void> => {
+  const params = DeleteTableParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [table] = await db
+    .delete(tablesTable)
+    .where(eq(tablesTable.id, params.data.id))
+    .returning();
+
+  if (!table) {
+    res.status(404).json({ error: "Table not found" });
+    return;
+  }
+
+  res.sendStatus(204);
+});
+
+export default router;
