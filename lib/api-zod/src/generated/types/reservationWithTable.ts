@@ -28,5 +28,8 @@ export interface ReservationWithTable {
   intolerances?: string | null;
   /** @nullable */
   dietType?: string | null;
+  vegetarianCount?: number;
+  veganCount?: number;
+  intoleranceCount?: number;
   createdAt: string;
 }

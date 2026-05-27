@@ -435,6 +435,15 @@ components:
           type: ["string", "null"]
           enum: ["none", "vegetarian", "vegan", null]
           description: Dietary preference
+        vegetarianCount:
+          type: integer
+          description: Number of vegetarian guests at this table
+        veganCount:
+          type: integer
+          description: Number of vegan guests at this table
+        intoleranceCount:
+          type: integer
+          description: Number of guests with food intolerances at this table
         createdAt:
           type: string
 
@@ -467,6 +476,12 @@ components:
         dietType:
           type: string
           enum: [none, vegetarian, vegan]
+        vegetarianCount:
+          type: integer
+        veganCount:
+          type: integer
+        intoleranceCount:
+          type: integer
 
     ReservationUpdate:
       type: object
@@ -496,6 +511,12 @@ components:
         dietType:
           type: string
           enum: [none, vegetarian, vegan]
+        vegetarianCount:
+          type: integer
+        veganCount:
+          type: integer
+        intoleranceCount:
+          type: integer
 
     ReservationWithTable:
       type: object
@@ -532,6 +553,12 @@ components:
           type: ["string", "null"]
         dietType:
           type: ["string", "null"]
+        vegetarianCount:
+          type: integer
+        veganCount:
+          type: integer
+        intoleranceCount:
+          type: integer
         createdAt:
           type: string
 

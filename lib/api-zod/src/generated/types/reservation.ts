@@ -34,5 +34,11 @@ export interface Reservation {
      * @nullable
      */
   dietType?: ReservationDietType;
+  /** Number of vegetarian guests at this table */
+  vegetarianCount?: number;
+  /** Number of vegan guests at this table */
+  veganCount?: number;
+  /** Number of guests with food intolerances at this table */
+  intoleranceCount?: number;
   createdAt: string;
 }

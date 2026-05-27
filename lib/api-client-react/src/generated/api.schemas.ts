@@ -151,6 +151,12 @@ export interface Reservation {
      * @nullable
      */
   dietType?: ReservationDietType;
+  /** Number of vegetarian guests at this table */
+  vegetarianCount?: number;
+  /** Number of vegan guests at this table */
+  veganCount?: number;
+  /** Number of guests with food intolerances at this table */
+  intoleranceCount?: number;
   createdAt: string;
 }
 
@@ -185,6 +191,9 @@ export interface ReservationInput {
   /** Comma-separated list of food intolerances */
   intolerances?: string;
   dietType?: ReservationInputDietType;
+  vegetarianCount?: number;
+  veganCount?: number;
+  intoleranceCount?: number;
 }
 
 export type ReservationUpdateStatus = typeof ReservationUpdateStatus[keyof typeof ReservationUpdateStatus];
@@ -218,6 +227,9 @@ export interface ReservationUpdate {
   /** Comma-separated list of food intolerances */
   intolerances?: string;
   dietType?: ReservationUpdateDietType;
+  vegetarianCount?: number;
+  veganCount?: number;
+  intoleranceCount?: number;
 }
 
 export type ReservationWithTableStatus = typeof ReservationWithTableStatus[keyof typeof ReservationWithTableStatus];
@@ -250,6 +262,9 @@ export interface ReservationWithTable {
   intolerances?: string | null;
   /** @nullable */
   dietType?: string | null;
+  vegetarianCount?: number;
+  veganCount?: number;
+  intoleranceCount?: number;
   createdAt: string;
 }
 

@@ -21,4 +21,7 @@ export interface ReservationUpdate {
   /** Comma-separated list of food intolerances */
   intolerances?: string;
   dietType?: ReservationUpdateDietType;
+  vegetarianCount?: number;
+  veganCount?: number;
+  intoleranceCount?: number;
 }

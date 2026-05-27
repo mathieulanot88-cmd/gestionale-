@@ -26,7 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Save, Trash2, AlertTriangle, Leaf } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Trash2, AlertTriangle, Leaf, Sprout } from "lucide-react";
 import { Link } from "wouter";
 import {
   AlertDialog,
@@ -66,7 +66,16 @@ const formSchema = z.object({
   intolerancesList: z.array(z.string()).optional(),
   intolerancesOther: z.string().optional(),
   dietType: z.enum(["none", "vegetarian", "vegan"]).optional(),
-});
+  vegetarianCount: z.coerce.number().min(0).default(0),
+  veganCount: z.coerce.number().min(0).default(0),
+  intoleranceCount: z.coerce.number().min(0).default(0),
+}).refine(
+  (d) => d.vegetarianCount + d.veganCount <= d.guestsCount,
+  { message: "Vegetariani + vegani non possono superare il totale ospiti", path: ["vegetarianCount"] }
+).refine(
+  (d) => d.intoleranceCount <= d.guestsCount,
+  { message: "Non può superare il totale ospiti", path: ["intoleranceCount"] }
+);
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -123,6 +132,9 @@ export function ReservationForm() {
       intolerancesList: [],
       intolerancesOther: "",
       dietType: "none",
+      vegetarianCount: 0,
+      veganCount: 0,
+      intoleranceCount: 0,
     },
   });
 
@@ -142,6 +154,9 @@ export function ReservationForm() {
         intolerancesList: list,
         intolerancesOther: other,
         dietType: (existingReservation.dietType as "none" | "vegetarian" | "vegan") || "none",
+        vegetarianCount: existingReservation.vegetarianCount ?? 0,
+        veganCount: existingReservation.veganCount ?? 0,
+        intoleranceCount: existingReservation.intoleranceCount ?? 0,
       });
     }
   }, [existingReservation, isEditing, form]);
@@ -171,6 +186,9 @@ export function ReservationForm() {
       notes: values.notes,
       intolerances: intolerances || undefined,
       dietType: values.dietType === "none" ? undefined : values.dietType,
+      vegetarianCount: values.vegetarianCount,
+      veganCount: values.veganCount,
+      intoleranceCount: values.intoleranceCount,
     };
 
     if (isEditing) {
@@ -439,88 +457,144 @@ export function ReservationForm() {
                 Dieta e Intolleranze
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-5">
-              <FormField
-                control={form.control}
-                name="dietType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tipo di menu</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value ?? "none"}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-diet">
-                          <SelectValue placeholder="Nessuna preferenza" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">Nessuna preferenza</SelectItem>
-                        <SelectItem value="vegetarian">Vegetariano</SelectItem>
-                        <SelectItem value="vegan">Vegano</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <CardContent className="space-y-6">
 
+              {/* Per-person counts */}
               <div className="space-y-3">
-                <Label className="flex items-center gap-2 text-sm font-medium">
-                  <AlertTriangle className="w-4 h-4 text-amber-500" />
-                  Intolleranze alimentari
+                <Label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                  Quante persone a questo tavolo…
                 </Label>
-                <FormField
-                  control={form.control}
-                  name="intolerancesList"
-                  render={() => (
-                    <FormItem>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                        {COMMON_INTOLERANCES.map((item) => (
-                          <FormField
-                            key={item.id}
-                            control={form.control}
-                            name="intolerancesList"
-                            render={({ field }) => (
-                              <FormItem className="flex flex-row items-center space-x-2 space-y-0">
-                                <FormControl>
-                                  <Checkbox
-                                    checked={(field.value ?? []).includes(item.id)}
-                                    onCheckedChange={(checked) => {
-                                      const current = field.value ?? [];
-                                      field.onChange(
-                                        checked
-                                          ? [...current, item.id]
-                                          : current.filter((v) => v !== item.id)
-                                      );
-                                    }}
-                                    data-testid={`checkbox-intolerance-${item.id}`}
-                                  />
-                                </FormControl>
-                                <FormLabel className="font-normal cursor-pointer text-sm">
-                                  {item.label}
-                                </FormLabel>
-                              </FormItem>
-                            )}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="vegetarianCount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-1.5 text-green-700">
+                          <Leaf className="w-4 h-4" />
+                          Sono vegetariane
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={form.watch("guestsCount")}
+                            data-testid="input-vegetarian-count"
+                            {...field}
                           />
-                        ))}
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="intolerancesOther"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm text-muted-foreground">Altre intolleranze (specifica)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Es. kiwi, senape…" data-testid="input-intolerances-other" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="veganCount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-1.5 text-blue-700">
+                          <Sprout className="w-4 h-4" />
+                          Sono vegane
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={form.watch("guestsCount")}
+                            data-testid="input-vegan-count"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="intoleranceCount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-1.5 text-amber-700">
+                          <AlertTriangle className="w-4 h-4" />
+                          Hanno intolleranze
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={form.watch("guestsCount")}
+                            data-testid="input-intolerance-count"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
+
+              {/* Intolerance types (only when intoleranceCount > 0) */}
+              {form.watch("intoleranceCount") > 0 && (
+                <div className="space-y-3 border-t pt-4">
+                  <Label className="flex items-center gap-2 text-sm font-medium">
+                    <AlertTriangle className="w-4 h-4 text-amber-500" />
+                    Quali intolleranze
+                  </Label>
+                  <FormField
+                    control={form.control}
+                    name="intolerancesList"
+                    render={() => (
+                      <FormItem>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                          {COMMON_INTOLERANCES.map((item) => (
+                            <FormField
+                              key={item.id}
+                              control={form.control}
+                              name="intolerancesList"
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                                  <FormControl>
+                                    <Checkbox
+                                      checked={(field.value ?? []).includes(item.id)}
+                                      onCheckedChange={(checked) => {
+                                        const current = field.value ?? [];
+                                        field.onChange(
+                                          checked
+                                            ? [...current, item.id]
+                                            : current.filter((v) => v !== item.id)
+                                        );
+                                      }}
+                                      data-testid={`checkbox-intolerance-${item.id}`}
+                                    />
+                                  </FormControl>
+                                  <FormLabel className="font-normal cursor-pointer text-sm">
+                                    {item.label}
+                                  </FormLabel>
+                                </FormItem>
+                              )}
+                            />
+                          ))}
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="intolerancesOther"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm text-muted-foreground">Altre intolleranze (specifica)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Es. kiwi, senape…" data-testid="input-intolerances-other" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
 

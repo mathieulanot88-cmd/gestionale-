@@ -150,6 +150,9 @@ export const ListReservationsResponseItem = zod.object({
   "notes": zod.string().nullish(),
   "intolerances": zod.string().nullish().describe('Comma-separated list of food intolerances'),
   "dietType": zod.union([zod.literal('none'),zod.literal('vegetarian'),zod.literal('vegan'),zod.literal(null)]).nullish().describe('Dietary preference'),
+  "vegetarianCount": zod.number().optional().describe('Number of vegetarian guests at this table'),
+  "veganCount": zod.number().optional().describe('Number of vegan guests at this table'),
+  "intoleranceCount": zod.number().optional().describe('Number of guests with food intolerances at this table'),
   "createdAt": zod.string()
 })
 export const ListReservationsResponse = zod.array(ListReservationsResponseItem)
@@ -169,7 +172,10 @@ export const CreateReservationBody = zod.object({
   "status": zod.enum(['confirmed', 'pending', 'cancelled']).optional(),
   "notes": zod.string().optional(),
   "intolerances": zod.string().optional().describe('Comma-separated list of food intolerances'),
-  "dietType": zod.enum(['none', 'vegetarian', 'vegan']).optional()
+  "dietType": zod.enum(['none', 'vegetarian', 'vegan']).optional(),
+  "vegetarianCount": zod.number().optional(),
+  "veganCount": zod.number().optional(),
+  "intoleranceCount": zod.number().optional()
 })
 
 
@@ -192,6 +198,9 @@ export const GetTodayReservationsResponseItem = zod.object({
   "notes": zod.string().nullish(),
   "intolerances": zod.string().nullish(),
   "dietType": zod.string().nullish(),
+  "vegetarianCount": zod.number().optional(),
+  "veganCount": zod.number().optional(),
+  "intoleranceCount": zod.number().optional(),
   "createdAt": zod.string()
 })
 export const GetTodayReservationsResponse = zod.array(GetTodayReservationsResponseItem)
@@ -217,6 +226,9 @@ export const GetReservationResponse = zod.object({
   "notes": zod.string().nullish(),
   "intolerances": zod.string().nullish().describe('Comma-separated list of food intolerances'),
   "dietType": zod.union([zod.literal('none'),zod.literal('vegetarian'),zod.literal('vegan'),zod.literal(null)]).nullish().describe('Dietary preference'),
+  "vegetarianCount": zod.number().optional().describe('Number of vegetarian guests at this table'),
+  "veganCount": zod.number().optional().describe('Number of vegan guests at this table'),
+  "intoleranceCount": zod.number().optional().describe('Number of guests with food intolerances at this table'),
   "createdAt": zod.string()
 })
 
@@ -239,7 +251,10 @@ export const UpdateReservationBody = zod.object({
   "status": zod.enum(['confirmed', 'pending', 'cancelled']).optional(),
   "notes": zod.string().optional(),
   "intolerances": zod.string().optional().describe('Comma-separated list of food intolerances'),
-  "dietType": zod.enum(['none', 'vegetarian', 'vegan']).optional()
+  "dietType": zod.enum(['none', 'vegetarian', 'vegan']).optional(),
+  "vegetarianCount": zod.number().optional(),
+  "veganCount": zod.number().optional(),
+  "intoleranceCount": zod.number().optional()
 })
 
 export const UpdateReservationResponse = zod.object({
@@ -255,6 +270,9 @@ export const UpdateReservationResponse = zod.object({
   "notes": zod.string().nullish(),
   "intolerances": zod.string().nullish().describe('Comma-separated list of food intolerances'),
   "dietType": zod.union([zod.literal('none'),zod.literal('vegetarian'),zod.literal('vegan'),zod.literal(null)]).nullish().describe('Dietary preference'),
+  "vegetarianCount": zod.number().optional().describe('Number of vegetarian guests at this table'),
+  "veganCount": zod.number().optional().describe('Number of vegan guests at this table'),
+  "intoleranceCount": zod.number().optional().describe('Number of guests with food intolerances at this table'),
   "createdAt": zod.string()
 })
 
@@ -295,6 +313,9 @@ export const GetDashboardSummaryResponse = zod.object({
   "notes": zod.string().nullish(),
   "intolerances": zod.string().nullish(),
   "dietType": zod.string().nullish(),
+  "vegetarianCount": zod.number().optional(),
+  "veganCount": zod.number().optional(),
+  "intoleranceCount": zod.number().optional(),
   "createdAt": zod.string()
 })),
   "statusBreakdown": zod.object({

@@ -41,11 +41,13 @@ export function KitchenSummary() {
   });
 
   const active = (reservations ?? []).filter(r => r.status !== "cancelled");
-  const withDiet = active.filter(r => r.dietType && r.dietType !== "none");
-  const withIntolerances = active.filter(r => r.intolerances && r.intolerances.trim() !== "");
-  const standard = active.filter(r => (!r.dietType || r.dietType === "none") && (!r.intolerances || r.intolerances.trim() === ""));
+  const withDiet = active.filter(r => (r.vegetarianCount ?? 0) > 0 || (r.veganCount ?? 0) > 0);
+  const withIntolerances = active.filter(r => (r.intoleranceCount ?? 0) > 0);
 
   const totalCovers = active.reduce((sum, r) => sum + r.guestsCount, 0);
+  const totalVegetarians = active.reduce((sum, r) => sum + (r.vegetarianCount ?? 0), 0);
+  const totalVegans = active.reduce((sum, r) => sum + (r.veganCount ?? 0), 0);
+  const totalIntolerances = active.reduce((sum, r) => sum + (r.intoleranceCount ?? 0), 0);
 
   if (isLoading) {
     return (
@@ -86,8 +88,8 @@ export function KitchenSummary() {
         {[
           { label: "Coperti totali", value: totalCovers, icon: Users, color: "text-foreground" },
           { label: "Prenotazioni", value: active.length, icon: Clock, color: "text-foreground" },
-          { label: "Diete speciali", value: withDiet.length, icon: Leaf, color: "text-green-700" },
-          { label: "Intolleranze", value: withIntolerances.length, icon: AlertTriangle, color: "text-amber-700" },
+          { label: "Vegetariani / Vegani", value: `${totalVegetarians} / ${totalVegans}`, icon: Leaf, color: "text-green-700" },
+          { label: "Con intolleranze", value: totalIntolerances, icon: AlertTriangle, color: "text-amber-700" },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="bg-card rounded-lg border p-4 print:border print:rounded-none">
             <div className={cn("flex items-center gap-2 text-sm font-medium mb-1", color)}>
@@ -134,22 +136,23 @@ export function KitchenSummary() {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                      {r.dietType === "vegan" && (
-                        <span className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-0.5 rounded-full print:border print:border-blue-300">
-                          <Sprout className="w-3 h-3" />
-                          Vegano
-                        </span>
-                      )}
-                      {r.dietType === "vegetarian" && (
+                      {(r.vegetarianCount ?? 0) > 0 && (
                         <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 text-xs font-semibold px-2 py-0.5 rounded-full print:border print:border-green-300">
                           <Leaf className="w-3 h-3" />
-                          Vegetariano
+                          {r.vegetarianCount} vegetarian{r.vegetarianCount === 1 ? "o" : "i"}
                         </span>
                       )}
-                      {r.intolerances && (
+                      {(r.veganCount ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-0.5 rounded-full print:border print:border-blue-300">
+                          <Sprout className="w-3 h-3" />
+                          {r.veganCount} vegan{r.veganCount === 1 ? "o" : "i"}
+                        </span>
+                      )}
+                      {(r.intoleranceCount ?? 0) > 0 && (
                         <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-0.5 rounded-full print:border print:border-amber-300">
                           <AlertTriangle className="w-3 h-3" />
-                          {formatIntolerances(r.intolerances)}
+                          {r.intoleranceCount} con intolleranz{r.intoleranceCount === 1 ? "a" : "e"}
+                          {r.intolerances ? `: ${formatIntolerances(r.intolerances)}` : ""}
                         </span>
                       )}
                     </div>
@@ -178,14 +181,14 @@ export function KitchenSummary() {
               .slice()
               .sort((a, b) => a.time.localeCompare(b.time))
               .map(r => {
-                const hasDiet = r.dietType && r.dietType !== "none";
-                const hasIntol = r.intolerances && r.intolerances.trim() !== "";
+                const hasDiet = (r.vegetarianCount ?? 0) > 0 || (r.veganCount ?? 0) > 0;
+                const hasIntol = (r.intoleranceCount ?? 0) > 0;
                 return (
                   <div
                     key={r.id}
                     className={cn(
                       "flex items-center gap-4 rounded-md border px-4 py-2.5 print:border print:rounded-none",
-                      (hasDiet || hasIntol) ? "bg-amber-50/50 border-amber-200/70 print:bg-white" : "bg-card"
+                      (hasDiet || hasIntol) ? "bg-green-50/50 border-green-200/70 print:bg-white" : "bg-card"
                     )}
                     data-testid={`full-row-${r.id}`}
                   >
@@ -195,10 +198,22 @@ export function KitchenSummary() {
                       <Users className="w-3 h-3" />{r.guestsCount}
                     </span>
                     <span className="text-sm text-muted-foreground hidden md:block">T.{r.tableNumber} · {r.room}</span>
-                    <div className="ml-auto flex items-center gap-1.5 shrink-0">
-                      {r.dietType === "vegan" && <Sprout className="w-3.5 h-3.5 text-blue-600" title="Vegano" />}
-                      {r.dietType === "vegetarian" && <Leaf className="w-3.5 h-3.5 text-green-600" title="Vegetariano" />}
-                      {hasIntol && <AlertTriangle className="w-3.5 h-3.5 text-amber-500" title={formatIntolerances(r.intolerances)} />}
+                    <div className="ml-auto flex items-center gap-2 shrink-0 text-xs font-semibold tabular-nums">
+                      {(r.vegetarianCount ?? 0) > 0 && (
+                        <span className="flex items-center gap-0.5 text-green-700">
+                          <Leaf className="w-3.5 h-3.5" />{r.vegetarianCount}
+                        </span>
+                      )}
+                      {(r.veganCount ?? 0) > 0 && (
+                        <span className="flex items-center gap-0.5 text-blue-600">
+                          <Sprout className="w-3.5 h-3.5" />{r.veganCount}
+                        </span>
+                      )}
+                      {hasIntol && (
+                        <span className="flex items-center gap-0.5 text-amber-500">
+                          <AlertTriangle className="w-3.5 h-3.5" />{r.intoleranceCount}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );
