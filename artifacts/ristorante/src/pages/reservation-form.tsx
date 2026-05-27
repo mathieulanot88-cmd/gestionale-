@@ -374,7 +374,7 @@ export function ReservationForm() {
                             <SelectValue placeholder="Seleziona un tavolo" />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className="max-h-60 overflow-y-auto">
                           {Object.entries(tablesByRoom).map(([room, roomTables]) => (
                             <div key={room}>
                               <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{room}</div>
