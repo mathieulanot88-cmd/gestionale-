@@ -158,11 +158,19 @@ export function MapView() {
 
   const isLoading = tablesLoading || availLoading;
 
-  // Compute rooms from tables list
+  // Compute rooms from tables list, with preferred display order
+  const ROOM_ORDER = ["Sala principale", "Sala 2", "Terrazza"];
   const rooms = useMemo(() => {
     if (!tables) return [];
-    const r = [...new Set(tables.map(t => t.room))].sort();
-    return r;
+    const unique = [...new Set(tables.map(t => t.room))];
+    return unique.sort((a, b) => {
+      const ia = ROOM_ORDER.indexOf(a);
+      const ib = ROOM_ORDER.indexOf(b);
+      if (ia === -1 && ib === -1) return a.localeCompare(b);
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
   }, [tables]);
 
   const currentRoom = activeRoom ?? rooms[0] ?? "";
