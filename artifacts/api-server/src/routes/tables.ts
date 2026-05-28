@@ -30,14 +30,26 @@ router.get("/tables/availability", async (req, res): Promise<void> => {
 
   const { date, time } = parsed.data;
 
+  // Determine service window from the requested time
+  // Pranzo: 12:00–15:59  |  Cena: 19:00–23:59
+  const [reqHour] = (time ?? "19:00").split(":").map(Number);
+  const isPranzo = reqHour !== undefined && reqHour >= 12 && reqHour < 16;
+  const serviceStart = isPranzo ? "12:00" : "19:00";
+  const serviceEnd   = isPranzo ? "15:59" : "23:59";
+
   const tables = await db.select().from(tablesTable).orderBy(tablesTable.number);
   const reservations = await db
     .select()
     .from(reservationsTable)
     .where(eq(reservationsTable.date, date));
 
+  // Keep only reservations that fall within the selected service window
+  const serviceReservations = reservations.filter(
+    (r) => r.time >= serviceStart && r.time <= serviceEnd
+  );
+
   const availability = tables.map((table) => {
-    const reservation = reservations.find(
+    const reservation = serviceReservations.find(
       (r) => r.tableId === table.id && r.status !== "cancelled"
     );
     return {
