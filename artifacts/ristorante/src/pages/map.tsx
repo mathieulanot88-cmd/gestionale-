@@ -78,30 +78,50 @@ function tableSize(shape: TableShape): { w: number; h: number } {
   return { w: 64, h: 64 };
 }
 
-function DietBadge({ vegetarianCount, veganCount }: { vegetarianCount?: number | null; veganCount?: number | null }) {
+function TableBadges({
+  vegetarianCount, veganCount, intoleranceCount, intolerances,
+}: {
+  vegetarianCount?: number | null;
+  veganCount?: number | null;
+  intoleranceCount?: number | null;
+  intolerances?: string | null;
+}) {
+  const hasVeg  = (vegetarianCount ?? 0) > 0;
   const hasVegan = (veganCount ?? 0) > 0;
-  const hasVeg = (vegetarianCount ?? 0) > 0;
-  if (!hasVegan && !hasVeg) return null;
+  const hasIntol = (intoleranceCount ?? 0) > 0;
+  if (!hasVeg && !hasVegan && !hasIntol) return null;
+
+  const badges: React.ReactNode[] = [];
+  if (hasVeg)
+    badges.push(
+      <span key="veg" title={`${vegetarianCount} vegetarian${vegetarianCount === 1 ? "o" : "i"}`}
+        className="bg-green-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm ring-1 ring-white">
+        <Leaf className="w-2.5 h-2.5 text-white" />
+      </span>
+    );
   if (hasVegan)
-    return (
-      <span title={`${veganCount} vegan${veganCount === 1 ? "o" : "i"}`} className="absolute -top-1.5 -right-1.5 bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+    badges.push(
+      <span key="vegan" title={`${veganCount} vegan${veganCount === 1 ? "o" : "i"}`}
+        className="bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center shadow-sm ring-1 ring-white">
         <Sprout className="w-2.5 h-2.5 text-white" />
       </span>
     );
-  return (
-    <span title={`${vegetarianCount} vegetarian${vegetarianCount === 1 ? "o" : "i"}`} className="absolute -top-1.5 -right-1.5 bg-green-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
-      <Leaf className="w-2.5 h-2.5 text-white" />
-    </span>
-  );
-}
+  if (hasIntol) {
+    const label = intolerances
+      ? `${intoleranceCount} con intolleranze: ${intolerances.split(",").map(s => s.trim()).join(", ")}`
+      : `${intoleranceCount} con intolleranze`;
+    badges.push(
+      <span key="intol" title={label}
+        className="bg-amber-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm ring-1 ring-white">
+        <AlertTriangle className="w-2.5 h-2.5 text-white" />
+      </span>
+    );
+  }
 
-function IntoleranceBadge({ intoleranceCount, intolerances }: { intoleranceCount?: number | null; intolerances?: string | null }) {
-  if ((intoleranceCount ?? 0) === 0) return null;
-  const label = intolerances ? `${intoleranceCount} con intolleranze: ${intolerances.split(",").map(s => s.trim()).join(", ")}` : `${intoleranceCount} con intolleranze`;
   return (
-    <span title={label} className="absolute -bottom-1.5 -right-1.5 bg-amber-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
-      <AlertTriangle className="w-2.5 h-2.5 text-white" />
-    </span>
+    <div className="absolute -top-2 -right-2 flex gap-0.5">
+      {badges}
+    </div>
   );
 }
 
@@ -466,10 +486,13 @@ export function MapView() {
                                 </span>
                               )}
                             </div>
-                            {/* Diet badge */}
-                            <DietBadge vegetarianCount={table.vegetarianCount} veganCount={table.veganCount} />
-                            {/* Intolerance badge */}
-                            <IntoleranceBadge intoleranceCount={table.intoleranceCount} intolerances={table.intolerances} />
+                            {/* Dietary badges */}
+                            <TableBadges
+                              vegetarianCount={table.vegetarianCount}
+                              veganCount={table.veganCount}
+                              intoleranceCount={table.intoleranceCount}
+                              intolerances={table.intolerances}
+                            />
                           </button>
                         </PopoverTrigger>
                         <PopoverContent className="w-64 p-4 shadow-xl" sideOffset={8}>
