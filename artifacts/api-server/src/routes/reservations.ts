@@ -36,6 +36,9 @@ router.get("/reservations/today", async (_req, res): Promise<void> => {
       notes: reservationsTable.notes,
       intolerances: reservationsTable.intolerances,
       dietType: reservationsTable.dietType,
+      vegetarianCount: reservationsTable.vegetarianCount,
+      veganCount: reservationsTable.veganCount,
+      intoleranceCount: reservationsTable.intoleranceCount,
       createdAt: reservationsTable.createdAt,
     })
     .from(reservationsTable)

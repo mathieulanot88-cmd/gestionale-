@@ -357,9 +357,23 @@ export function ReservationForm() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Ora *</FormLabel>
-                      <FormControl>
-                        <Input type="time" data-testid="input-time" {...field} />
-                      </FormControl>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-time">
+                            <SelectValue placeholder="Seleziona orario" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pranzo</div>
+                          {["12:00","12:30","13:00","13:30","14:00","14:30","15:00"].map(t => (
+                            <SelectItem key={t} value={t}>{t}</SelectItem>
+                          ))}
+                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-t mt-1 pt-2">Cena</div>
+                          {["19:00","19:30","20:00","20:30","21:00"].map(t => (
+                            <SelectItem key={t} value={t}>{t}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
