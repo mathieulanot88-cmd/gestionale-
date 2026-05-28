@@ -54,6 +54,9 @@ router.get("/tables/availability", async (req, res): Promise<void> => {
       guestsCount: reservation?.guestsCount ?? null,
       intolerances: reservation?.intolerances ?? null,
       dietType: reservation?.dietType ?? null,
+      vegetarianCount: reservation?.vegetarianCount ?? null,
+      veganCount: reservation?.veganCount ?? null,
+      intoleranceCount: reservation?.intoleranceCount ?? null,
     };
   });
 

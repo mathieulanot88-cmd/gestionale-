@@ -26,4 +26,10 @@ export interface TableAvailability {
   intolerances?: string | null;
   /** @nullable */
   dietType?: string | null;
+  /** @nullable */
+  vegetarianCount?: number | null;
+  /** @nullable */
+  veganCount?: number | null;
+  /** @nullable */
+  intoleranceCount?: number | null;
 }

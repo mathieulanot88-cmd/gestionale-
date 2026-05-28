@@ -407,6 +407,12 @@ components:
           type: ["string", "null"]
         dietType:
           type: ["string", "null"]
+        vegetarianCount:
+          type: ["integer", "null"]
+        veganCount:
+          type: ["integer", "null"]
+        intoleranceCount:
+          type: ["integer", "null"]
 
     Reservation:
       type: object

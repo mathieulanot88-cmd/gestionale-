@@ -101,6 +101,12 @@ export interface TableAvailability {
   intolerances?: string | null;
   /** @nullable */
   dietType?: string | null;
+  /** @nullable */
+  vegetarianCount?: number | null;
+  /** @nullable */
+  veganCount?: number | null;
+  /** @nullable */
+  intoleranceCount?: number | null;
 }
 
 export type ReservationStatus = typeof ReservationStatus[keyof typeof ReservationStatus];

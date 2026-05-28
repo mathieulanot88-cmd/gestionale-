@@ -78,25 +78,28 @@ function tableSize(shape: TableShape): { w: number; h: number } {
   return { w: 64, h: 64 };
 }
 
-function DietBadge({ dietType }: { dietType: string | null | undefined }) {
-  if (!dietType || dietType === "none") return null;
-  if (dietType === "vegan")
+function DietBadge({ vegetarianCount, veganCount }: { vegetarianCount?: number | null; veganCount?: number | null }) {
+  const hasVegan = (veganCount ?? 0) > 0;
+  const hasVeg = (vegetarianCount ?? 0) > 0;
+  if (!hasVegan && !hasVeg) return null;
+  if (hasVegan)
     return (
-      <span title="Vegano" className="absolute -top-1.5 -right-1.5 bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+      <span title={`${veganCount} vegan${veganCount === 1 ? "o" : "i"}`} className="absolute -top-1.5 -right-1.5 bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
         <Sprout className="w-2.5 h-2.5 text-white" />
       </span>
     );
   return (
-    <span title="Vegetariano" className="absolute -top-1.5 -right-1.5 bg-green-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+    <span title={`${vegetarianCount} vegetarian${vegetarianCount === 1 ? "o" : "i"}`} className="absolute -top-1.5 -right-1.5 bg-green-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
       <Leaf className="w-2.5 h-2.5 text-white" />
     </span>
   );
 }
 
-function IntoleranceBadge({ intolerances }: { intolerances: string | null | undefined }) {
-  if (!intolerances) return null;
+function IntoleranceBadge({ intoleranceCount, intolerances }: { intoleranceCount?: number | null; intolerances?: string | null }) {
+  if ((intoleranceCount ?? 0) === 0) return null;
+  const label = intolerances ? `${intoleranceCount} con intolleranze: ${intolerances.split(",").map(s => s.trim()).join(", ")}` : `${intoleranceCount} con intolleranze`;
   return (
-    <span title={`Intolleranze: ${intolerances.split(",").join(", ")}`} className="absolute -bottom-1.5 -right-1.5 bg-amber-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+    <span title={label} className="absolute -bottom-1.5 -right-1.5 bg-amber-500 rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
       <AlertTriangle className="w-2.5 h-2.5 text-white" />
     </span>
   );
@@ -462,9 +465,9 @@ export function MapView() {
                               )}
                             </div>
                             {/* Diet badge */}
-                            <DietBadge dietType={table.dietType} />
+                            <DietBadge vegetarianCount={table.vegetarianCount} veganCount={table.veganCount} />
                             {/* Intolerance badge */}
-                            <IntoleranceBadge intolerances={table.intolerances} />
+                            <IntoleranceBadge intoleranceCount={table.intoleranceCount} intolerances={table.intolerances} />
                           </button>
                         </PopoverTrigger>
                         <PopoverContent className="w-64 p-4 shadow-xl" sideOffset={8}>
@@ -479,24 +482,38 @@ export function MapView() {
                               </Badge>
                             </div>
                             {!isAvailable && table.customerName && (
-                              <div className="bg-muted p-2 rounded-md text-sm space-y-1">
-                                <span className="font-medium text-foreground block">{table.customerName}</span>
-                                {table.guestsCount && (
-                                  <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                    <Users className="w-3 h-3" />{table.guestsCount} ospiti
-                                  </span>
-                                )}
-                                {table.dietType && table.dietType !== "none" && (
-                                  <span className={cn("text-xs flex items-center gap-1", table.dietType === "vegan" ? "text-green-700" : "text-green-600")}>
-                                    {table.dietType === "vegan" ? <Sprout className="w-3 h-3" /> : <Leaf className="w-3 h-3" />}
-                                    {table.dietType === "vegan" ? "Vegano" : "Vegetariano"}
-                                  </span>
-                                )}
-                                {table.intolerances && (
-                                  <span className="text-xs text-amber-700 flex items-start gap-1">
-                                    <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
-                                    {table.intolerances.split(",").map(s => s.trim()).join(", ")}
-                                  </span>
+                              <div className="bg-muted p-3 rounded-md text-sm space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-semibold text-foreground">{table.customerName}</span>
+                                  {table.guestsCount && (
+                                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                      <Users className="w-3 h-3" />{table.guestsCount} ospiti
+                                    </span>
+                                  )}
+                                </div>
+                                {((table.vegetarianCount ?? 0) > 0 || (table.veganCount ?? 0) > 0 || (table.intoleranceCount ?? 0) > 0) && (
+                                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-border/50">
+                                    {(table.vegetarianCount ?? 0) > 0 && (
+                                      <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 text-xs font-medium px-2 py-0.5 rounded-full">
+                                        <Leaf className="w-3 h-3" />{table.vegetarianCount} veg.
+                                      </span>
+                                    )}
+                                    {(table.veganCount ?? 0) > 0 && (
+                                      <span className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded-full">
+                                        <Sprout className="w-3 h-3" />{table.veganCount} vegan{(table.veganCount ?? 0) === 1 ? "o" : "i"}
+                                      </span>
+                                    )}
+                                    {(table.intoleranceCount ?? 0) > 0 && (
+                                      <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-800 text-xs font-medium px-2 py-0.5 rounded-full">
+                                        <AlertTriangle className="w-3 h-3" />{table.intoleranceCount} intoll.
+                                      </span>
+                                    )}
+                                    {table.intolerances && (
+                                      <p className="w-full text-xs text-amber-700 mt-0.5">
+                                        {table.intolerances.split(",").map(s => s.trim()).join(", ")}
+                                      </p>
+                                    )}
+                                  </div>
                                 )}
                               </div>
                             )}

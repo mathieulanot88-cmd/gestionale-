@@ -124,7 +124,10 @@ export const GetTablesAvailabilityResponseItem = zod.object({
   "customerName": zod.string().nullish(),
   "guestsCount": zod.number().nullish(),
   "intolerances": zod.string().nullish(),
-  "dietType": zod.string().nullish()
+  "dietType": zod.string().nullish(),
+  "vegetarianCount": zod.number().nullish(),
+  "veganCount": zod.number().nullish(),
+  "intoleranceCount": zod.number().nullish()
 })
 export const GetTablesAvailabilityResponse = zod.array(GetTablesAvailabilityResponseItem)
 
