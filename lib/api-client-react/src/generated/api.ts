@@ -23,6 +23,7 @@ import type {
   DashboardSummary,
   GetDashboardSummaryParams,
   GetTablesAvailabilityParams,
+  GetTodayReservationsParams,
   HealthStatus,
   ListReservationsParams,
   Reservation,
@@ -731,20 +732,27 @@ export const useCreateReservation = <TError = ErrorType<unknown>,
       return useMutation(getCreateReservationMutationOptions(options));
     }
 
-export const getGetTodayReservationsUrl = () => {
+export const getGetTodayReservationsUrl = (params?: GetTodayReservationsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/reservations/today`
+  return stringifiedParams.length > 0 ? `/api/reservations/today?${stringifiedParams}` : `/api/reservations/today`
 }
 
 /**
- * @summary Get today's reservations with full table info
+ * @summary Get reservations for a given date with full table info
  */
-export const getTodayReservations = async ( options?: RequestInit): Promise<ReservationWithTable[]> => {
+export const getTodayReservations = async (params?: GetTodayReservationsParams, options?: RequestInit): Promise<ReservationWithTable[]> => {
 
-  return customFetch<ReservationWithTable[]>(getGetTodayReservationsUrl(),
+  return customFetch<ReservationWithTable[]>(getGetTodayReservationsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -757,23 +765,23 @@ export const getTodayReservations = async ( options?: RequestInit): Promise<Rese
 
 
 
-export const getGetTodayReservationsQueryKey = () => {
+export const getGetTodayReservationsQueryKey = (params?: GetTodayReservationsParams,) => {
     return [
-    `/api/reservations/today`
+    `/api/reservations/today`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetTodayReservationsQueryOptions = <TData = Awaited<ReturnType<typeof getTodayReservations>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTodayReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTodayReservationsQueryOptions = <TData = Awaited<ReturnType<typeof getTodayReservations>>, TError = ErrorType<unknown>>(params?: GetTodayReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTodayReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetTodayReservationsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetTodayReservationsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTodayReservations>>> = ({ signal }) => getTodayReservations({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTodayReservations>>> = ({ signal }) => getTodayReservations(params, { signal, ...requestOptions });
 
 
 
@@ -787,15 +795,15 @@ export type GetTodayReservationsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary Get today's reservations with full table info
+ * @summary Get reservations for a given date with full table info
  */
 
 export function useGetTodayReservations<TData = Awaited<ReturnType<typeof getTodayReservations>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTodayReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetTodayReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTodayReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetTodayReservationsQueryOptions(options)
+  const queryOptions = getGetTodayReservationsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

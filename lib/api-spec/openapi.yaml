@@ -201,7 +201,14 @@ paths:
     get:
       operationId: getTodayReservations
       tags: [reservations]
-      summary: Get today's reservations with full table info
+      summary: Get reservations for a given date with full table info
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Date in YYYY-MM-DD format (defaults to today)
       responses:
         "200":
           description: Today's reservations

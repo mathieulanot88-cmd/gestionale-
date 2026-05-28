@@ -1,8 +1,13 @@
-import { useGetTodayReservations } from "@workspace/api-client-react";
-import { Printer, RefreshCw, Leaf, Sprout, AlertTriangle, Clock, Users, UtensilsCrossed } from "lucide-react";
+import { useState } from "react";
+import { useGetTodayReservations, getGetTodayReservationsQueryKey } from "@workspace/api-client-react";
+import { Printer, RefreshCw, Leaf, Sprout, AlertTriangle, Clock, Users, UtensilsCrossed, ChevronLeft, ChevronRight, CalendarIcon, Coffee, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { format, addDays, isToday } from "date-fns";
+import { it } from "date-fns/locale";
 
 const INTOLERANCE_LABELS: Record<string, string> = {
   glutine: "Glutine",
@@ -33,21 +38,42 @@ function StatusBadge({ status }: { status: string }) {
   return <Badge variant="outline" className="text-muted-foreground">Cancellata</Badge>;
 }
 
-export function KitchenSummary() {
-  const { data: reservations, isLoading, refetch } = useGetTodayReservations();
+type ServiceFilter = "all" | "pranzo" | "cena";
 
-  const today = new Date().toLocaleDateString("it-IT", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
-  });
+function getService(time: string): "pranzo" | "cena" | "other" {
+  const h = parseInt(time.split(":")[0], 10);
+  if (h >= 12 && h <= 15) return "pranzo";
+  if (h >= 19 && h <= 21) return "cena";
+  return "other";
+}
+
+export function KitchenSummary() {
+  const [date, setDate] = useState<Date>(new Date());
+  const [service, setService] = useState<ServiceFilter>("all");
+
+  const formattedDate = format(date, "yyyy-MM-dd");
+  const isTodaySelected = isToday(date);
+
+  const { data: reservations, isLoading, refetch } = useGetTodayReservations(
+    { date: formattedDate },
+    { query: { queryKey: getGetTodayReservationsQueryKey({ date: formattedDate }) } }
+  );
+
+  const dateLabel = format(date, "EEEE d MMMM yyyy", { locale: it });
 
   const active = (reservations ?? []).filter(r => r.status !== "cancelled");
-  const withDiet = active.filter(r => (r.vegetarianCount ?? 0) > 0 || (r.veganCount ?? 0) > 0);
-  const withIntolerances = active.filter(r => (r.intoleranceCount ?? 0) > 0);
 
-  const totalCovers = active.reduce((sum, r) => sum + r.guestsCount, 0);
-  const totalVegetarians = active.reduce((sum, r) => sum + (r.vegetarianCount ?? 0), 0);
-  const totalVegans = active.reduce((sum, r) => sum + (r.veganCount ?? 0), 0);
-  const totalIntolerances = active.reduce((sum, r) => sum + (r.intoleranceCount ?? 0), 0);
+  const filtered = service === "all"
+    ? active
+    : active.filter(r => getService(r.time) === service);
+
+  const withDiet = filtered.filter(r => (r.vegetarianCount ?? 0) > 0 || (r.veganCount ?? 0) > 0);
+  const withIntolerances = filtered.filter(r => (r.intoleranceCount ?? 0) > 0);
+
+  const totalCovers = filtered.reduce((sum, r) => sum + r.guestsCount, 0);
+  const totalVegetarians = filtered.reduce((sum, r) => sum + (r.vegetarianCount ?? 0), 0);
+  const totalVegans = filtered.reduce((sum, r) => sum + (r.veganCount ?? 0), 0);
+  const totalIntolerances = filtered.reduce((sum, r) => sum + (r.intoleranceCount ?? 0), 0);
 
   if (isLoading) {
     return (
@@ -63,7 +89,7 @@ export function KitchenSummary() {
       <div className="flex items-start justify-between print:hidden">
         <div>
           <h1 className="text-3xl font-serif font-bold text-foreground tracking-tight">Riepilogo Cucina</h1>
-          <p className="text-muted-foreground capitalize">{today}</p>
+          <p className="text-muted-foreground capitalize">{dateLabel}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-2">
@@ -77,17 +103,88 @@ export function KitchenSummary() {
         </div>
       </div>
 
-      {/* Print header — only visible when printing */}
+      {/* Print header */}
       <div className="hidden print:block mb-4">
-        <h1 className="text-2xl font-bold">Riepilogo Cucina — {today}</h1>
+        <h1 className="text-2xl font-bold">
+          Riepilogo Cucina — {dateLabel}
+          {service !== "all" && ` · ${service === "pranzo" ? "Pranzo" : "Cena"}`}
+        </h1>
         <p className="text-sm text-gray-600 mt-1">Generato il {new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}</p>
+      </div>
+
+      {/* Date navigation + service filter */}
+      <div className="flex flex-col sm:flex-row gap-3 print:hidden">
+        {/* Date navigation */}
+        <div className="flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDate(d => addDays(d, -1))}>
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn("gap-2 font-medium px-3 h-8", isTodaySelected && "text-primary")}
+              >
+                <CalendarIcon className="h-4 w-4" />
+                {isTodaySelected ? "Oggi" : format(date, "dd/MM/yyyy")}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={date}
+                onSelect={(d) => d && setDate(d)}
+                initialFocus
+                locale={it}
+              />
+              {!isTodaySelected && (
+                <div className="p-2 border-t">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-primary"
+                    onClick={() => setDate(new Date())}
+                  >
+                    Torna a oggi
+                  </Button>
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
+
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDate(d => addDays(d, 1))}>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {/* Service filter */}
+        <div className="flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm">
+          {([
+            { value: "all", label: "Tutti", icon: null },
+            { value: "pranzo", label: "Pranzo", icon: Coffee },
+            { value: "cena", label: "Cena", icon: Moon },
+          ] as const).map(({ value, label, icon: Icon }) => (
+            <Button
+              key={value}
+              variant={service === value ? "default" : "ghost"}
+              size="sm"
+              className={cn("h-8 gap-1.5 px-3", service === value && "shadow-none")}
+              onClick={() => setService(value)}
+            >
+              {Icon && <Icon className="h-3.5 w-3.5" />}
+              {label}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {/* Summary stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 print:grid-cols-4">
         {[
           { label: "Coperti totali", value: totalCovers, icon: Users, color: "text-foreground" },
-          { label: "Prenotazioni", value: active.length, icon: Clock, color: "text-foreground" },
+          { label: "Prenotazioni", value: filtered.length, icon: Clock, color: "text-foreground" },
           { label: "Vegetariani / Vegani", value: `${totalVegetarians} / ${totalVegans}`, icon: Leaf, color: "text-green-700" },
           { label: "Con intolleranze", value: totalIntolerances, icon: AlertTriangle, color: "text-amber-700" },
         ].map(({ label, value, icon: Icon, color }) => (
@@ -107,12 +204,13 @@ export function KitchenSummary() {
           <div className="flex items-center gap-2 border-b pb-2">
             <UtensilsCrossed className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-serif font-bold">Esigenze Alimentari</h2>
-            <span className="ml-auto text-sm text-muted-foreground print:hidden">{withDiet.length + withIntolerances.length} tavoli</span>
+            <span className="ml-auto text-sm text-muted-foreground print:hidden">
+              {[...withDiet, ...withIntolerances].filter((r, i, arr) => arr.findIndex(x => x.id === r.id) === i).length} tavoli
+            </span>
           </div>
 
           <div className="space-y-2">
             {[...withDiet, ...withIntolerances]
-              // deduplicate by id (a reservation could appear in both arrays)
               .filter((r, i, arr) => arr.findIndex(x => x.id === r.id) === i)
               .sort((a, b) => a.time.localeCompare(b.time))
               .map(r => (
@@ -121,10 +219,7 @@ export function KitchenSummary() {
                   className="flex items-start gap-4 bg-card rounded-lg border p-4 print:border print:rounded-none"
                   data-testid={`kitchen-row-${r.id}`}
                 >
-                  {/* Time */}
                   <div className="text-base font-bold text-primary shrink-0 w-12 text-center tabular-nums">{r.time}</div>
-
-                  {/* Info */}
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-foreground">{r.customerName}</span>
@@ -134,7 +229,6 @@ export function KitchenSummary() {
                       <span className="text-sm text-muted-foreground">Tavolo {r.tableNumber} · {r.room}</span>
                       <StatusBadge status={r.status} />
                     </div>
-
                     <div className="flex flex-wrap gap-2">
                       {(r.vegetarianCount ?? 0) > 0 && (
                         <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 text-xs font-semibold px-2 py-0.5 rounded-full print:border print:border-green-300">
@@ -168,16 +262,16 @@ export function KitchenSummary() {
         <div className="flex items-center gap-2 border-b pb-2">
           <Clock className="w-5 h-5 text-primary" />
           <h2 className="text-lg font-serif font-bold">Servizio Completo</h2>
-          <span className="ml-auto text-sm text-muted-foreground print:hidden">{active.length} prenotazioni</span>
+          <span className="ml-auto text-sm text-muted-foreground print:hidden">{filtered.length} prenotazioni</span>
         </div>
 
-        {active.length === 0 ? (
+        {filtered.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
-            Nessuna prenotazione per oggi.
+            Nessuna prenotazione{service !== "all" ? ` per il ${service}` : " per questo giorno"}.
           </div>
         ) : (
           <div className="space-y-1.5">
-            {active
+            {filtered
               .slice()
               .sort((a, b) => a.time.localeCompare(b.time))
               .map(r => {
@@ -224,10 +318,9 @@ export function KitchenSummary() {
 
       {/* Print footer */}
       <div className="hidden print:block mt-8 pt-4 border-t text-xs text-gray-500">
-        Tavola — Riepilogo Cucina · {today}
+        Tavola — Riepilogo Cucina · {dateLabel}{service !== "all" ? ` · ${service === "pranzo" ? "Pranzo" : "Cena"}` : ""}
       </div>
 
-      {/* Bottom padding for screen */}
       <div className="h-8 print:hidden" />
     </div>
   );

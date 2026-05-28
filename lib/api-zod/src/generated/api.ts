@@ -180,8 +180,12 @@ export const CreateReservationBody = zod.object({
 
 
 /**
- * @summary Get today's reservations with full table info
+ * @summary Get reservations for a given date with full table info
  */
+export const GetTodayReservationsQueryParams = zod.object({
+  "date": zod.coerce.string().optional()
+})
+
 export const GetTodayReservationsResponseItem = zod.object({
   "id": zod.number(),
   "tableId": zod.number(),

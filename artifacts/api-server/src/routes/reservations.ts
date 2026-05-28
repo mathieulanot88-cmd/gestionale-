@@ -16,8 +16,8 @@ import {
 
 const router: IRouter = Router();
 
-router.get("/reservations/today", async (_req, res): Promise<void> => {
-  const today = new Date().toISOString().split("T")[0];
+router.get("/reservations/today", async (req, res): Promise<void> => {
+  const today = (typeof req.query.date === "string" && req.query.date) ? req.query.date : new Date().toISOString().split("T")[0];
 
   const rows = await db
     .select({

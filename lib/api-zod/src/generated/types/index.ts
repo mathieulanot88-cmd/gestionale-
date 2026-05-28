@@ -10,6 +10,7 @@ export * from './dashboardSummary';
 export * from './dashboardSummaryStatusBreakdown';
 export * from './getDashboardSummaryParams';
 export * from './getTablesAvailabilityParams';
+export * from './getTodayReservationsParams';
 export * from './healthStatus';
 export * from './listReservationsParams';
 export * from './listReservationsStatus';

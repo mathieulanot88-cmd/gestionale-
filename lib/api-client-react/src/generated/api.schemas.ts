@@ -311,6 +311,13 @@ export const ListReservationsStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export type GetTodayReservationsParams = {
+/**
+ * Date in YYYY-MM-DD format (defaults to today)
+ */
+date?: string;
+};
+
 export type GetDashboardSummaryParams = {
 /**
  * Date in YYYY-MM-DD format (defaults to today)
