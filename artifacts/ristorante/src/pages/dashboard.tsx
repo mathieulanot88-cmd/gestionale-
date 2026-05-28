@@ -7,19 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Link } from "wouter";
-import { Users, LayoutGrid, CheckCircle2, Clock, XCircle, ArrowRight, CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { Users, LayoutGrid, CheckCircle2, Clock, XCircle, ArrowRight, CalendarIcon, ChevronLeft, ChevronRight, Coffee, Moon } from "lucide-react";
 import { format, addDays, isToday } from "date-fns";
 import { it } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 
 export function Dashboard() {
   const [date, setDate] = useState<Date>(new Date());
+  const [service, setService] = useState<"pranzo" | "cena">("cena");
+  const time = service === "pranzo" ? "13:00" : "20:00";
   const formattedDate = format(date, "yyyy-MM-dd");
   const isTodaySelected = isToday(date);
 
   const { data: summary, isLoading, isError } = useGetDashboardSummary(
-    { date: formattedDate },
-    { query: { queryKey: getGetDashboardSummaryQueryKey({ date: formattedDate }) } }
+    { date: formattedDate, time },
+    { query: { queryKey: getGetDashboardSummaryQueryKey({ date: formattedDate, time }) } }
   );
 
   const handlePrevDay = () => setDate(d => addDays(d, -1));
@@ -29,9 +31,10 @@ export function Dashboard() {
     ? "Oggi"
     : format(date, "EEEE d MMMM", { locale: it });
 
-  const reservationLabel = isTodaySelected ? "Prenotazioni Oggi" : "Prenotazioni";
-  const coversLabel = isTodaySelected ? "Coperti Oggi" : "Coperti";
-  const upcomingLabel = isTodaySelected ? "Prossime Prenotazioni" : "Prenotazioni del giorno";
+  const serviceLabel = service === "pranzo" ? "Pranzo" : "Cena";
+  const reservationLabel = `Prenotazioni ${serviceLabel}`;
+  const coversLabel = `Coperti ${serviceLabel}`;
+  const upcomingLabel = `Prenotazioni ${serviceLabel}`;
 
   if (isLoading) {
     return (
@@ -62,50 +65,75 @@ export function Dashboard() {
           <p className="text-muted-foreground">{format(date, "EEEE, d MMMM yyyy", { locale: it })}</p>
         </div>
 
-        <div className="flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handlePrevDay} data-testid="btn-prev-day">
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          {/* Service toggle */}
+          <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+            <Button
+              size="sm"
+              variant={service === "pranzo" ? "default" : "ghost"}
+              className="h-8 gap-1.5 px-3"
+              onClick={() => setService("pranzo")}
+              data-testid="btn-service-pranzo"
+            >
+              <Coffee className="w-3.5 h-3.5" /> Pranzo
+            </Button>
+            <Button
+              size="sm"
+              variant={service === "cena" ? "default" : "ghost"}
+              className="h-8 gap-1.5 px-3"
+              onClick={() => setService("cena")}
+              data-testid="btn-service-cena"
+            >
+              <Moon className="w-3.5 h-3.5" /> Cena
+            </Button>
+          </div>
 
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className={cn("gap-2 font-medium px-3 h-8", isTodaySelected && "text-primary")}
-                data-testid="btn-date-picker"
-              >
-                <CalendarIcon className="h-4 w-4" />
-                {isTodaySelected ? "Oggi" : format(date, "dd/MM/yyyy")}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
-              <Calendar
-                mode="single"
-                selected={date}
-                onSelect={(d) => d && setDate(d)}
-                initialFocus
-                locale={it}
-              />
-              {!isTodaySelected && (
-                <div className="p-2 border-t">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full text-primary"
-                    onClick={() => setDate(new Date())}
-                    data-testid="btn-go-to-today"
-                  >
-                    Torna a oggi
-                  </Button>
-                </div>
-              )}
-            </PopoverContent>
-          </Popover>
+          {/* Date navigation */}
+          <div className="flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handlePrevDay} data-testid="btn-prev-day">
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
 
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleNextDay} data-testid="btn-next-day">
-            <ChevronRight className="h-4 w-4" />
-          </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn("gap-2 font-medium px-3 h-8", isTodaySelected && "text-primary")}
+                  data-testid="btn-date-picker"
+                >
+                  <CalendarIcon className="h-4 w-4" />
+                  {isTodaySelected ? "Oggi" : format(date, "dd/MM/yyyy")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={(d) => d && setDate(d)}
+                  initialFocus
+                  locale={it}
+                />
+                {!isTodaySelected && (
+                  <div className="p-2 border-t">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full text-primary"
+                      onClick={() => setDate(new Date())}
+                      data-testid="btn-go-to-today"
+                    >
+                      Torna a oggi
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleNextDay} data-testid="btn-next-day">
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 

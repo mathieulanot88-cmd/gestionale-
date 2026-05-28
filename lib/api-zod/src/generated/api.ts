@@ -296,7 +296,8 @@ export const DeleteReservationParams = zod.object({
  * @summary Get dashboard summary statistics
  */
 export const GetDashboardSummaryQueryParams = zod.object({
-  "date": zod.coerce.string().optional()
+  "date": zod.coerce.string().optional(),
+  "time": zod.coerce.string().optional()
 })
 
 export const GetDashboardSummaryResponse = zod.object({

@@ -11,4 +11,8 @@ export type GetDashboardSummaryParams = {
  * Date in YYYY-MM-DD format (defaults to today)
  */
 date?: string;
+/**
+ * Representative time to determine service window (pranzo 12-15, cena 19-23)
+ */
+time?: string;
 };

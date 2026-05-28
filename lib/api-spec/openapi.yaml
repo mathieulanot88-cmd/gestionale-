@@ -292,6 +292,12 @@ paths:
           schema:
             type: string
             description: Date in YYYY-MM-DD format (defaults to today)
+        - name: time
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Representative time to determine service window (pranzo 12-15, cena 19-23)
       responses:
         "200":
           description: Dashboard summary
