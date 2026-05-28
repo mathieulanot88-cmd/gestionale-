@@ -11,7 +11,7 @@ import {
 import { format } from "date-fns";
 import {
   Calendar as CalendarIcon, Clock, Users, RefreshCw, Pencil, Plus,
-  Trash2, Check, X, AlertTriangle, Leaf, Sprout, GripVertical,
+  Trash2, Check, X, AlertTriangle, Leaf, Sprout, GripVertical, Coffee, Moon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -107,7 +107,8 @@ function IntoleranceBadge({ intoleranceCount, intolerances }: { intoleranceCount
 
 export function MapView() {
   const [date, setDate] = useState<Date>(new Date());
-  const [time, setTime] = useState("19:30");
+  const [service, setService] = useState<"pranzo" | "cena">("cena");
+  const time = service === "pranzo" ? "13:00" : "20:00";
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
   const [editorMode, setEditorMode] = useState(false);
 
@@ -156,14 +157,6 @@ export function MapView() {
     }));
   }, [availability, currentRoom, tablePositions]);
 
-  const timeOptions = useMemo(() => {
-    const opts: string[] = [];
-    for (let h = 12; h <= 23; h++) {
-      opts.push(`${h.toString().padStart(2, "0")}:00`);
-      opts.push(`${h.toString().padStart(2, "0")}:30`);
-    }
-    return opts;
-  }, []);
 
   // Drag handlers
   const handleMouseDown = useCallback((e: React.MouseEvent, tableId: number, tableX: number, tableY: number) => {
@@ -255,17 +248,26 @@ export function MapView() {
                   <Calendar mode="single" selected={date} onSelect={(d) => d && setDate(d)} initialFocus />
                 </PopoverContent>
               </Popover>
-              <Select value={time} onValueChange={setTime}>
-                <SelectTrigger className="w-[100px]" data-testid="select-time">
-                  <Clock className="mr-2 h-4 w-4" />
-                  <SelectValue placeholder="Orario" />
-                </SelectTrigger>
-                <SelectContent>
-                  {timeOptions.map((t) => (
-                    <SelectItem key={t} value={t}>{t}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+                <Button
+                  size="sm"
+                  variant={service === "pranzo" ? "default" : "ghost"}
+                  className="h-8 gap-1.5 px-3"
+                  onClick={() => setService("pranzo")}
+                  data-testid="btn-service-pranzo"
+                >
+                  <Coffee className="w-3.5 h-3.5" /> Pranzo
+                </Button>
+                <Button
+                  size="sm"
+                  variant={service === "cena" ? "default" : "ghost"}
+                  className="h-8 gap-1.5 px-3"
+                  onClick={() => setService("cena")}
+                  data-testid="btn-service-cena"
+                >
+                  <Moon className="w-3.5 h-3.5" /> Cena
+                </Button>
+              </div>
               <Button variant="ghost" size="icon" onClick={() => refetch()} data-testid="btn-refresh-map">
                 <RefreshCw className="h-4 w-4 text-muted-foreground" />
               </Button>
