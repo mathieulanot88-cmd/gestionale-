@@ -17,6 +17,7 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -337,7 +338,7 @@ export function ReservationForm() {
               <CardTitle className="text-lg">Tavolo e Orario</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="date"
@@ -347,33 +348,6 @@ export function ReservationForm() {
                       <FormControl>
                         <Input type="date" data-testid="input-date" {...field} />
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="time"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Ora *</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-time">
-                            <SelectValue placeholder="Seleziona orario" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pranzo</div>
-                          {["12:00","12:30","13:00","13:30","14:00","14:30","15:00"].map(t => (
-                            <SelectItem key={t} value={t}>{t}</SelectItem>
-                          ))}
-                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-t mt-1 pt-2">Cena</div>
-                          {["19:00","19:30","20:00","20:30","21:00"].map(t => (
-                            <SelectItem key={t} value={t}>{t}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -392,6 +366,66 @@ export function ReservationForm() {
                   )}
                 />
               </div>
+
+              {/* Time slot scrollable banner */}
+              <FormField
+                control={form.control}
+                name="time"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ora *</FormLabel>
+                    <div
+                      className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-hide"
+                      data-testid="time-banner"
+                      style={{ scrollbarWidth: "none" }}
+                    >
+                      {/* Pranzo label */}
+                      <span className="shrink-0 text-xs font-semibold text-muted-foreground uppercase tracking-wide pr-1 border-r mr-1">
+                        Pranzo
+                      </span>
+                      {["12:00","12:30","13:00","13:30","14:00","14:30","15:00"].map(t => (
+                        <button
+                          key={t}
+                          type="button"
+                          data-testid={`time-chip-${t}`}
+                          onClick={() => field.onChange(t)}
+                          className={cn(
+                            "shrink-0 rounded-full px-3 py-1.5 text-sm font-medium border transition-colors",
+                            field.value === t
+                              ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                              : "bg-background text-foreground border-border hover:bg-muted"
+                          )}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                      {/* Divider */}
+                      <div className="shrink-0 w-px h-6 bg-border mx-2" />
+                      {/* Cena label */}
+                      <span className="shrink-0 text-xs font-semibold text-muted-foreground uppercase tracking-wide pr-1 border-r mr-1">
+                        Cena
+                      </span>
+                      {["19:00","19:30","20:00","20:30","21:00"].map(t => (
+                        <button
+                          key={t}
+                          type="button"
+                          data-testid={`time-chip-${t}`}
+                          onClick={() => field.onChange(t)}
+                          className={cn(
+                            "shrink-0 rounded-full px-3 py-1.5 text-sm font-medium border transition-colors",
+                            field.value === t
+                              ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                              : "bg-background text-foreground border-border hover:bg-muted"
+                          )}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
