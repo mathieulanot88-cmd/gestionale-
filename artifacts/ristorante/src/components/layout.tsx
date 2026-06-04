@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Map as MapIcon, CalendarDays, Plus, ChefHat, Mail } from "lucide-react";
+import { LayoutDashboard, Map as MapIcon, CalendarDays, Plus, ChefHat } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +13,6 @@ const navItems = [
   { href: "/mappa", label: "Mappa", icon: MapIcon },
   { href: "/prenotazioni", label: "Prenotazioni", icon: CalendarDays },
   { href: "/cucina", label: "Cucina", icon: ChefHat },
-  { href: "/email-import", label: "TheFork", icon: Mail },
 ];
 
 export function Layout({ children }: LayoutProps) {
