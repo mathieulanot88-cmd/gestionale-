@@ -10,6 +10,7 @@ import { MapView } from "@/pages/map";
 import { Reservations } from "@/pages/reservations";
 import { ReservationForm } from "@/pages/reservation-form";
 import { KitchenSummary } from "@/pages/kitchen-summary";
+import { EmailImportPage } from "@/pages/email-import";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,6 +31,7 @@ function Router() {
         <Route path="/prenotazioni/nuova" component={ReservationForm} />
         <Route path="/prenotazioni/:id" component={ReservationForm} />
         <Route path="/cucina" component={KitchenSummary} />
+        <Route path="/email-import" component={EmailImportPage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
