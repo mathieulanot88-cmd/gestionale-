@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import {
   useGetTablesAvailability,
   useListTables,
@@ -130,6 +130,8 @@ export function MapView() {
   const [service, setService] = useState<"pranzo" | "cena">("cena");
   const time = service === "pranzo" ? "13:00" : "20:00";
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
+  // Reset local drag overrides when switching service so service-specific coords load fresh
+  useEffect(() => { setTablePositions({}); }, [service]);
   const [editorMode, setEditorMode] = useState(false);
 
   // Editor state
@@ -211,12 +213,16 @@ export function MapView() {
     if (draggingId === null) return;
     const pos = tablePositions[draggingId];
     if (pos) {
-      updateTable.mutate({ id: draggingId, data: { x: pos.x, y: pos.y } }, {
+      // Save position to service-specific fields so layouts don't overwrite each other
+      const serviceData = service === "pranzo"
+        ? { pranzoX: pos.x, pranzoY: pos.y }
+        : { cenaX: pos.x, cenaY: pos.y };
+      updateTable.mutate({ id: draggingId, data: serviceData }, {
         onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() }),
       });
     }
     setDraggingId(null);
-  }, [draggingId, tablePositions, updateTable, queryClient]);
+  }, [draggingId, tablePositions, service, updateTable, queryClient]);
 
   const handleSaveTable = (data: TableFormData & { id?: number }) => {
     if (data.id) {

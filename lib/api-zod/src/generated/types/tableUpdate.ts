@@ -12,6 +12,14 @@ export interface TableUpdate {
   capacity?: number;
   x?: number;
   y?: number;
+  /** @nullable */
+  pranzoX?: number | null;
+  /** @nullable */
+  pranzoY?: number | null;
+  /** @nullable */
+  cenaX?: number | null;
+  /** @nullable */
+  cenaY?: number | null;
   shape?: TableUpdateShape;
   room?: string;
   notes?: string;

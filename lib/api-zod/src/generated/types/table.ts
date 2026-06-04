@@ -17,6 +17,14 @@ export interface Table {
   x: number;
   /** Y position on the floor map (0-100 percentage) */
   y: number;
+  /** @nullable */
+  pranzoX?: number | null;
+  /** @nullable */
+  pranzoY?: number | null;
+  /** @nullable */
+  cenaX?: number | null;
+  /** @nullable */
+  cenaY?: number | null;
   shape: TableShape;
   /** Room or area name (e.g. "Sala principale", "Terrazza") */
   room: string;

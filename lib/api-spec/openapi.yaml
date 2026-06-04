@@ -334,6 +334,14 @@ components:
         y:
           type: number
           description: Y position on the floor map (0-100 percentage)
+        pranzoX:
+          type: ["number", "null"]
+        pranzoY:
+          type: ["number", "null"]
+        cenaX:
+          type: ["number", "null"]
+        cenaY:
+          type: ["number", "null"]
         shape:
           type: string
           enum: [round, square, rectangular]
@@ -374,6 +382,14 @@ components:
           type: number
         y:
           type: number
+        pranzoX:
+          type: ["number", "null"]
+        pranzoY:
+          type: ["number", "null"]
+        cenaX:
+          type: ["number", "null"]
+        cenaY:
+          type: ["number", "null"]
         shape:
           type: string
           enum: [round, square, rectangular]

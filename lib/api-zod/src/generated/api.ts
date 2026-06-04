@@ -26,6 +26,10 @@ export const ListTablesResponseItem = zod.object({
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
+  "pranzoX": zod.number().nullish(),
+  "pranzoY": zod.number().nullish(),
+  "cenaX": zod.number().nullish(),
+  "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
   "notes": zod.string().nullish()
@@ -60,6 +64,10 @@ export const GetTableResponse = zod.object({
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
+  "pranzoX": zod.number().nullish(),
+  "pranzoY": zod.number().nullish(),
+  "cenaX": zod.number().nullish(),
+  "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
   "notes": zod.string().nullish()
@@ -78,6 +86,10 @@ export const UpdateTableBody = zod.object({
   "capacity": zod.number().optional(),
   "x": zod.number().optional(),
   "y": zod.number().optional(),
+  "pranzoX": zod.number().nullish(),
+  "pranzoY": zod.number().nullish(),
+  "cenaX": zod.number().nullish(),
+  "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']).optional(),
   "room": zod.string().optional(),
   "notes": zod.string().optional()
@@ -89,6 +101,10 @@ export const UpdateTableResponse = zod.object({
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
+  "pranzoX": zod.number().nullish(),
+  "pranzoY": zod.number().nullish(),
+  "cenaX": zod.number().nullish(),
+  "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
   "notes": zod.string().nullish()

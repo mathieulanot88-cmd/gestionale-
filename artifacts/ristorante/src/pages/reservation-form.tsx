@@ -27,7 +27,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Save, Trash2, AlertTriangle, Leaf, Sprout } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Trash2, AlertTriangle, Leaf, Sprout, Map } from "lucide-react";
+import { TableMapPicker } from "@/components/table-map-picker";
 import { Link } from "wouter";
 import {
   AlertDialog,
@@ -225,6 +226,11 @@ export function ReservationForm() {
   };
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const [tablePickerOpen, setTablePickerOpen] = useState(false);
+
+  // Watch date/time to pass to the map picker for availability check
+  const watchedDate = form.watch("date");
+  const watchedTime = form.watch("time");
 
   if (isEditing && isLoadingReservation) {
     return (
@@ -431,31 +437,43 @@ export function ReservationForm() {
                 <FormField
                   control={form.control}
                   name="tableId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tavolo *</FormLabel>
-                      <Select onValueChange={(val) => field.onChange(parseInt(val))} value={field.value?.toString() || ""}>
+                  render={({ field }) => {
+                    const selectedTable = tables?.find(t => t.id === field.value);
+                    return (
+                      <FormItem>
+                        <FormLabel>Tavolo *</FormLabel>
                         <FormControl>
-                          <SelectTrigger data-testid="select-table">
-                            <SelectValue placeholder="Seleziona un tavolo" />
-                          </SelectTrigger>
+                          <button
+                            type="button"
+                            data-testid="select-table"
+                            onClick={() => setTablePickerOpen(true)}
+                            className={cn(
+                              "w-full flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm transition-colors",
+                              "bg-background hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                              !selectedTable && "text-muted-foreground"
+                            )}
+                          >
+                            <span className="flex items-center gap-2">
+                              <Map className="w-4 h-4 shrink-0 text-muted-foreground" />
+                              {selectedTable
+                                ? `Tavolo ${selectedTable.number} — ${selectedTable.room} (max ${selectedTable.capacity} p.)`
+                                : "Scegli dalla mappa…"}
+                            </span>
+                            <span className="text-xs text-primary font-medium shrink-0">Apri mappa →</span>
+                          </button>
                         </FormControl>
-                        <SelectContent className="max-h-60 overflow-y-auto">
-                          {Object.entries(tablesByRoom).map(([room, roomTables]) => (
-                            <div key={room}>
-                              <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{room}</div>
-                              {roomTables.map((table) => (
-                                <SelectItem key={table.id} value={table.id.toString()} data-testid={`option-table-${table.id}`}>
-                                  Tavolo {table.number} — max {table.capacity} p.
-                                </SelectItem>
-                              ))}
-                            </div>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                        <FormMessage />
+                        <TableMapPicker
+                          open={tablePickerOpen}
+                          onOpenChange={setTablePickerOpen}
+                          date={watchedDate}
+                          time={watchedTime || "20:00"}
+                          selectedTableId={field.value}
+                          onSelect={(tableId) => field.onChange(tableId)}
+                        />
+                      </FormItem>
+                    );
+                  }}
                 />
                 <FormField
                   control={form.control}
