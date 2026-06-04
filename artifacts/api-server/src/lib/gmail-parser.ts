@@ -43,6 +43,13 @@ export async function fetchNewTheForkEmails(sinceDate: Date): Promise<FetchedEma
     secure: true,
     auth: { user, pass: password },
     logger: false,
+    connectionTimeout: 15000,
+    socketTimeout: 20000,
+  });
+
+  // Cattura gli errori dell'evento per evitare crash Node.js non gestiti
+  client.on("error", () => {
+    // gestito sotto nel try/catch
   });
 
   const emails: FetchedEmail[] = [];
@@ -52,10 +59,7 @@ export async function fetchNewTheForkEmails(sinceDate: Date): Promise<FetchedEma
   try {
     await client.mailboxOpen("INBOX");
 
-    const messages = await client.search({
-      since: sinceDate,
-    });
-
+    const messages = await client.search({ since: sinceDate });
     const uids = Array.isArray(messages) ? messages : [];
 
     if (uids.length === 0) {
@@ -72,7 +76,8 @@ export async function fetchNewTheForkEmails(sinceDate: Date): Promise<FetchedEma
         const parsed = await simpleParser(msg.source);
 
         const fromAddr = parsed.from?.value?.[0]?.address?.toLowerCase() ?? "";
-        const isTheFork = THEFORK_SENDERS.some((s) => fromAddr.includes(s)) ||
+        const isTheFork =
+          THEFORK_SENDERS.some((s) => fromAddr.includes(s)) ||
           (parsed.subject ?? "").toLowerCase().includes("thefork") ||
           (parsed.subject ?? "").toLowerCase().includes("prenotazione") ||
           (parsed.subject ?? "").toLowerCase().includes("reservation") ||
@@ -87,21 +92,29 @@ export async function fetchNewTheForkEmails(sinceDate: Date): Promise<FetchedEma
           subject: parsed.subject ?? "(nessun oggetto)",
           from: fromAddr,
           bodyText: parsed.text ?? "",
-          bodyHtml: parsed.html ? parsed.html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "",
+          bodyHtml: parsed.html
+            ? parsed.html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
+            : "",
           date: parsed.date ?? new Date(),
         });
       } catch {
-        // Ignora messaggi non parsabili
+        // ignora messaggi non parsabili
       }
     }
   } finally {
-    await client.logout();
+    try {
+      await client.logout();
+    } catch {
+      client.close();
+    }
   }
 
   return emails;
 }
 
-export async function parseReservationFromEmail(email: FetchedEmail): Promise<ParsedReservation | null> {
+export async function parseReservationFromEmail(
+  email: FetchedEmail
+): Promise<ParsedReservation | null> {
   const apiKey = process.env["OPENAI_API_KEY"];
   if (!apiKey) throw new Error("OPENAI_API_KEY non configurata");
 
@@ -144,7 +157,12 @@ Rispondi SOLO con il JSON, senza spiegazioni.`;
   try {
     const parsed = JSON.parse(content) as Record<string, unknown>;
 
-    if (!parsed["date"] || !parsed["time"] || !parsed["guestsCount"] || !parsed["customerName"]) {
+    if (
+      !parsed["date"] ||
+      !parsed["time"] ||
+      !parsed["guestsCount"] ||
+      !parsed["customerName"]
+    ) {
       return null;
     }
 
