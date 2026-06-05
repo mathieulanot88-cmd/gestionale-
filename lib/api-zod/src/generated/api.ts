@@ -22,7 +22,7 @@ export const HealthCheckResponse = zod.object({
  */
 export const ListTablesResponseItem = zod.object({
   "id": zod.number(),
-  "number": zod.number().describe('Table number displayed in the restaurant'),
+  "number": zod.string().describe('Table label (number or custom name, e.g. \"1\", \"VIP\", \"Terrazza A\")'),
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
@@ -32,6 +32,7 @@ export const ListTablesResponseItem = zod.object({
   "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
+  "services": zod.enum(['both', 'pranzo', 'cena']).describe('Which service this table is available for'),
   "notes": zod.string().nullish()
 })
 export const ListTablesResponse = zod.array(ListTablesResponseItem)
@@ -41,12 +42,13 @@ export const ListTablesResponse = zod.array(ListTablesResponseItem)
  * @summary Create a table
  */
 export const CreateTableBody = zod.object({
-  "number": zod.number(),
+  "number": zod.string(),
   "capacity": zod.number(),
   "x": zod.number(),
   "y": zod.number(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string(),
+  "services": zod.enum(['both', 'pranzo', 'cena']).optional(),
   "notes": zod.string().optional()
 })
 
@@ -60,7 +62,7 @@ export const GetTableParams = zod.object({
 
 export const GetTableResponse = zod.object({
   "id": zod.number(),
-  "number": zod.number().describe('Table number displayed in the restaurant'),
+  "number": zod.string().describe('Table label (number or custom name, e.g. \"1\", \"VIP\", \"Terrazza A\")'),
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
@@ -70,6 +72,7 @@ export const GetTableResponse = zod.object({
   "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
+  "services": zod.enum(['both', 'pranzo', 'cena']).describe('Which service this table is available for'),
   "notes": zod.string().nullish()
 })
 
@@ -82,7 +85,7 @@ export const UpdateTableParams = zod.object({
 })
 
 export const UpdateTableBody = zod.object({
-  "number": zod.number().optional(),
+  "number": zod.string().optional(),
   "capacity": zod.number().optional(),
   "x": zod.number().optional(),
   "y": zod.number().optional(),
@@ -92,12 +95,13 @@ export const UpdateTableBody = zod.object({
   "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']).optional(),
   "room": zod.string().optional(),
+  "services": zod.enum(['both', 'pranzo', 'cena']).optional(),
   "notes": zod.string().optional()
 })
 
 export const UpdateTableResponse = zod.object({
   "id": zod.number(),
-  "number": zod.number().describe('Table number displayed in the restaurant'),
+  "number": zod.string().describe('Table label (number or custom name, e.g. \"1\", \"VIP\", \"Terrazza A\")'),
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
@@ -107,6 +111,7 @@ export const UpdateTableResponse = zod.object({
   "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
+  "services": zod.enum(['both', 'pranzo', 'cena']).describe('Which service this table is available for'),
   "notes": zod.string().nullish()
 })
 
@@ -129,12 +134,13 @@ export const GetTablesAvailabilityQueryParams = zod.object({
 
 export const GetTablesAvailabilityResponseItem = zod.object({
   "tableId": zod.number(),
-  "tableNumber": zod.number(),
+  "tableNumber": zod.string(),
   "capacity": zod.number(),
   "room": zod.string(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "x": zod.number(),
   "y": zod.number(),
+  "services": zod.enum(['both', 'pranzo', 'cena']),
   "available": zod.boolean(),
   "reservationId": zod.number().nullish(),
   "customerName": zod.string().nullish(),

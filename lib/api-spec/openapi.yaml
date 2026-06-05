@@ -318,13 +318,13 @@ components:
 
     Table:
       type: object
-      required: [id, number, capacity, x, y, shape, room]
+      required: [id, number, capacity, x, y, shape, room, services]
       properties:
         id:
           type: integer
         number:
-          type: integer
-          description: Table number displayed in the restaurant
+          type: string
+          description: Table label (number or custom name, e.g. "1", "VIP", "Terrazza A")
         capacity:
           type: integer
           description: Max guests
@@ -348,6 +348,10 @@ components:
         room:
           type: string
           description: Room or area name (e.g. "Sala principale", "Terrazza")
+        services:
+          type: string
+          enum: [both, pranzo, cena]
+          description: Which service this table is available for
         notes:
           type: ["string", "null"]
 
@@ -356,7 +360,7 @@ components:
       required: [number, capacity, x, y, shape, room]
       properties:
         number:
-          type: integer
+          type: string
         capacity:
           type: integer
         x:
@@ -368,6 +372,9 @@ components:
           enum: [round, square, rectangular]
         room:
           type: string
+        services:
+          type: string
+          enum: [both, pranzo, cena]
         notes:
           type: string
 
@@ -375,7 +382,7 @@ components:
       type: object
       properties:
         number:
-          type: integer
+          type: string
         capacity:
           type: integer
         x:
@@ -395,17 +402,20 @@ components:
           enum: [round, square, rectangular]
         room:
           type: string
+        services:
+          type: string
+          enum: [both, pranzo, cena]
         notes:
           type: string
 
     TableAvailability:
       type: object
-      required: [tableId, tableNumber, capacity, room, shape, x, y, available]
+      required: [tableId, tableNumber, capacity, room, shape, x, y, available, services]
       properties:
         tableId:
           type: integer
         tableNumber:
-          type: integer
+          type: string
         capacity:
           type: integer
         room:
@@ -417,6 +427,9 @@ components:
           type: number
         y:
           type: number
+        services:
+          type: string
+          enum: [both, pranzo, cena]
         available:
           type: boolean
         reservationId:

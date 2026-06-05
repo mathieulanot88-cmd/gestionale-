@@ -1,10 +1,10 @@
-import { pgTable, text, serial, integer, real, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const tablesTable = pgTable("tables", {
   id: serial("id").primaryKey(),
-  number: integer("number").notNull(),
+  number: text("number").notNull(),
   capacity: integer("capacity").notNull(),
   x: real("x").notNull(),
   y: real("y").notNull(),
@@ -14,6 +14,7 @@ export const tablesTable = pgTable("tables", {
   cenaY: real("cena_y"),
   shape: text("shape").notNull().default("round"),
   room: text("room").notNull().default("Sala principale"),
+  services: text("services").notNull().default("both"),
   notes: text("notes"),
 });
 

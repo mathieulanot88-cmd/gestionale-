@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { useGetTablesAvailability } from "@workspace/api-client-react";
+import { useGetTablesAvailability, getGetTablesAvailabilityQueryKey } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Users, Loader2 } from "lucide-react";
@@ -18,13 +18,13 @@ interface Props {
   date: string;
   time: string;
   selectedTableId: number;
-  onSelect: (tableId: number, tableNumber: number) => void;
+  onSelect: (tableId: number, tableNumber: string) => void;
 }
 
 export function TableMapPicker({ open, onOpenChange, date, time, selectedTableId, onSelect }: Props) {
   const { data: availability, isLoading } = useGetTablesAvailability(
     { date, time },
-    { query: { enabled: open && !!date && !!time } }
+    { query: { enabled: open && !!date && !!time, queryKey: getGetTablesAvailabilityQueryKey({ date, time }) } }
   );
 
   const rooms = useMemo(() => {

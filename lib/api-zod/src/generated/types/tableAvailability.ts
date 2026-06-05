@@ -5,16 +5,18 @@
  * API specification for restaurant reservation management
  * OpenAPI spec version: 0.1.0
  */
+import type { TableAvailabilityServices } from './tableAvailabilityServices';
 import type { TableAvailabilityShape } from './tableAvailabilityShape';
 
 export interface TableAvailability {
   tableId: number;
-  tableNumber: number;
+  tableNumber: string;
   capacity: number;
   room: string;
   shape: TableAvailabilityShape;
   x: number;
   y: number;
+  services: TableAvailabilityServices;
   available: boolean;
   /** @nullable */
   reservationId?: number | null;

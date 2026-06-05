@@ -5,14 +5,16 @@
  * API specification for restaurant reservation management
  * OpenAPI spec version: 0.1.0
  */
+import type { TableInputServices } from './tableInputServices';
 import type { TableInputShape } from './tableInputShape';
 
 export interface TableInput {
-  number: number;
+  number: string;
   capacity: number;
   x: number;
   y: number;
   shape: TableInputShape;
   room: string;
+  services?: TableInputServices;
   notes?: string;
 }

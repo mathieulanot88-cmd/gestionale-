@@ -5,12 +5,13 @@
  * API specification for restaurant reservation management
  * OpenAPI spec version: 0.1.0
  */
+import type { TableServices } from './tableServices';
 import type { TableShape } from './tableShape';
 
 export interface Table {
   id: number;
-  /** Table number displayed in the restaurant */
-  number: number;
+  /** Table label (number or custom name, e.g. "1", "VIP", "Terrazza A") */
+  number: string;
   /** Max guests */
   capacity: number;
   /** X position on the floor map (0-100 percentage) */
@@ -28,6 +29,8 @@ export interface Table {
   shape: TableShape;
   /** Room or area name (e.g. "Sala principale", "Terrazza") */
   room: string;
+  /** Which service this table is available for */
+  services: TableServices;
   /** @nullable */
   notes?: string | null;
 }

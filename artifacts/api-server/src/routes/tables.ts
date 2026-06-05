@@ -48,7 +48,12 @@ router.get("/tables/availability", async (req, res): Promise<void> => {
     (r) => r.time >= serviceStart && r.time <= serviceEnd
   );
 
-  const availability = tables.map((table) => {
+  const currentService = isPranzo ? "pranzo" : "cena";
+
+  const availability = tables
+    // Filter out tables not available for this service
+    .filter((table) => table.services === "both" || table.services === currentService)
+    .map((table) => {
     const reservation = serviceReservations.find(
       (r) => r.tableId === table.id && r.status !== "cancelled"
     );
@@ -61,6 +66,7 @@ router.get("/tables/availability", async (req, res): Promise<void> => {
       capacity: table.capacity,
       room: table.room,
       shape: table.shape,
+      services: table.services,
       x,
       y,
       available: !reservation,

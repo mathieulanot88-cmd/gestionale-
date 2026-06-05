@@ -18,10 +18,22 @@ export const TableShape = {
   rectangular: 'rectangular',
 } as const;
 
+/**
+ * Which service this table is available for
+ */
+export type TableServices = typeof TableServices[keyof typeof TableServices];
+
+
+export const TableServices = {
+  both: 'both',
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
+
 export interface Table {
   id: number;
-  /** Table number displayed in the restaurant */
-  number: number;
+  /** Table label (number or custom name, e.g. "1", "VIP", "Terrazza A") */
+  number: string;
   /** Max guests */
   capacity: number;
   /** X position on the floor map (0-100 percentage) */
@@ -39,6 +51,8 @@ export interface Table {
   shape: TableShape;
   /** Room or area name (e.g. "Sala principale", "Terrazza") */
   room: string;
+  /** Which service this table is available for */
+  services: TableServices;
   /** @nullable */
   notes?: string | null;
 }
@@ -52,13 +66,23 @@ export const TableInputShape = {
   rectangular: 'rectangular',
 } as const;
 
+export type TableInputServices = typeof TableInputServices[keyof typeof TableInputServices];
+
+
+export const TableInputServices = {
+  both: 'both',
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
+
 export interface TableInput {
-  number: number;
+  number: string;
   capacity: number;
   x: number;
   y: number;
   shape: TableInputShape;
   room: string;
+  services?: TableInputServices;
   notes?: string;
 }
 
@@ -71,8 +95,17 @@ export const TableUpdateShape = {
   rectangular: 'rectangular',
 } as const;
 
+export type TableUpdateServices = typeof TableUpdateServices[keyof typeof TableUpdateServices];
+
+
+export const TableUpdateServices = {
+  both: 'both',
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
+
 export interface TableUpdate {
-  number?: number;
+  number?: string;
   capacity?: number;
   x?: number;
   y?: number;
@@ -86,6 +119,7 @@ export interface TableUpdate {
   cenaY?: number | null;
   shape?: TableUpdateShape;
   room?: string;
+  services?: TableUpdateServices;
   notes?: string;
 }
 
@@ -98,14 +132,24 @@ export const TableAvailabilityShape = {
   rectangular: 'rectangular',
 } as const;
 
+export type TableAvailabilityServices = typeof TableAvailabilityServices[keyof typeof TableAvailabilityServices];
+
+
+export const TableAvailabilityServices = {
+  both: 'both',
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
+
 export interface TableAvailability {
   tableId: number;
-  tableNumber: number;
+  tableNumber: string;
   capacity: number;
   room: string;
   shape: TableAvailabilityShape;
   x: number;
   y: number;
+  services: TableAvailabilityServices;
   available: boolean;
   /** @nullable */
   reservationId?: number | null;

@@ -5,10 +5,11 @@
  * API specification for restaurant reservation management
  * OpenAPI spec version: 0.1.0
  */
+import type { TableUpdateServices } from './tableUpdateServices';
 import type { TableUpdateShape } from './tableUpdateShape';
 
 export interface TableUpdate {
-  number?: number;
+  number?: string;
   capacity?: number;
   x?: number;
   y?: number;
@@ -22,5 +23,6 @@ export interface TableUpdate {
   cenaY?: number | null;
   shape?: TableUpdateShape;
   room?: string;
+  services?: TableUpdateServices;
   notes?: string;
 }
