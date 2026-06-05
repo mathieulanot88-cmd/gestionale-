@@ -23,7 +23,9 @@ import type {
   ConsumptionItem,
   ConsumptionItemInput,
   ConsumptionItemUpdate,
+  ConsumptionStatRow,
   DashboardSummary,
+  GetConsumptionStatsParams,
   GetConsumptionsParams,
   GetDashboardSummaryParams,
   GetMenuItemsParams,
@@ -1042,6 +1044,90 @@ export const useDeleteReservation = <TError = ErrorType<void>,
       > => {
       return useMutation(getDeleteReservationMutationOptions(options));
     }
+
+export const getGetConsumptionStatsUrl = (params?: GetConsumptionStatsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/consumptions/stats?${stringifiedParams}` : `/api/consumptions/stats`
+}
+
+/**
+ * @summary Aggregated consumption statistics grouped by product name
+ */
+export const getConsumptionStats = async (params?: GetConsumptionStatsParams, options?: RequestInit): Promise<ConsumptionStatRow[]> => {
+
+  return customFetch<ConsumptionStatRow[]>(getGetConsumptionStatsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetConsumptionStatsQueryKey = (params?: GetConsumptionStatsParams,) => {
+    return [
+    `/api/consumptions/stats`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetConsumptionStatsQueryOptions = <TData = Awaited<ReturnType<typeof getConsumptionStats>>, TError = ErrorType<unknown>>(params?: GetConsumptionStatsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getConsumptionStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConsumptionStatsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConsumptionStats>>> = ({ signal }) => getConsumptionStats(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getConsumptionStats>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetConsumptionStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getConsumptionStats>>>
+export type GetConsumptionStatsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Aggregated consumption statistics grouped by product name
+ */
+
+export function useGetConsumptionStats<TData = Awaited<ReturnType<typeof getConsumptionStats>>, TError = ErrorType<unknown>>(
+ params?: GetConsumptionStatsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getConsumptionStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetConsumptionStatsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetConsumptionsUrl = (tableId: number,
     params: GetConsumptionsParams,) => {

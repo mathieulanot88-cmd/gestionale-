@@ -284,6 +284,40 @@ paths:
         "404":
           description: Not found
 
+  /consumptions/stats:
+    get:
+      operationId: getConsumptionStats
+      tags: [consumptions]
+      summary: Aggregated consumption statistics grouped by product name
+      parameters:
+        - name: dateFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Start date YYYY-MM-DD (inclusive)
+        - name: dateTo
+          in: query
+          required: false
+          schema:
+            type: string
+            description: End date YYYY-MM-DD (inclusive)
+        - name: service
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pranzo, cena]
+      responses:
+        "200":
+          description: Stats rows sorted by totalQuantity desc
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConsumptionStatRow"
+
   /tables/{tableId}/consumptions:
     get:
       operationId: getConsumptions
@@ -834,6 +868,20 @@ components:
           type: number
           format: float
         active:
+          type: boolean
+
+    ConsumptionStatRow:
+      type: object
+      required: [name, totalQuantity, totalRevenue, hasPrice]
+      properties:
+        name:
+          type: string
+        totalQuantity:
+          type: integer
+        totalRevenue:
+          type: number
+          format: float
+        hasPrice:
           type: boolean
 
     ConsumptionItem:

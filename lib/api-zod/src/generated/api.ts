@@ -315,6 +315,24 @@ export const DeleteReservationParams = zod.object({
 
 
 /**
+ * @summary Aggregated consumption statistics grouped by product name
+ */
+export const GetConsumptionStatsQueryParams = zod.object({
+  "dateFrom": zod.coerce.string().optional(),
+  "dateTo": zod.coerce.string().optional(),
+  "service": zod.enum(['pranzo', 'cena']).optional()
+})
+
+export const GetConsumptionStatsResponseItem = zod.object({
+  "name": zod.string(),
+  "totalQuantity": zod.number(),
+  "totalRevenue": zod.number(),
+  "hasPrice": zod.boolean()
+})
+export const GetConsumptionStatsResponse = zod.array(GetConsumptionStatsResponseItem)
+
+
+/**
  * @summary List consumption items for a table/date/service
  */
 export const GetConsumptionsParams = zod.object({

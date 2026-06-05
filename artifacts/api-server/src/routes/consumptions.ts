@@ -1,10 +1,12 @@
 import { Router, type IRouter } from "express";
-import { eq, and } from "drizzle-orm";
+import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { db, consumptionItemsTable } from "@workspace/db";
 import {
   GetConsumptionsParams,
   GetConsumptionsQueryParams,
   GetConsumptionsResponse,
+  GetConsumptionStatsQueryParams,
+  GetConsumptionStatsResponse,
   AddConsumptionItemParams,
   AddConsumptionItemBody,
   UpdateConsumptionItemResponse,
@@ -14,6 +16,32 @@ import {
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+router.get("/consumptions/stats", async (req, res): Promise<void> => {
+  const query = GetConsumptionStatsQueryParams.safeParse(req.query);
+  if (!query.success) { res.status(400).json({ error: query.error.message }); return; }
+
+  const { dateFrom, dateTo, service } = query.data;
+
+  const conditions = [];
+  if (dateFrom) conditions.push(gte(consumptionItemsTable.date, dateFrom));
+  if (dateTo) conditions.push(lte(consumptionItemsTable.date, dateTo));
+  if (service) conditions.push(eq(consumptionItemsTable.service, service));
+
+  const rows = await db
+    .select({
+      name: consumptionItemsTable.name,
+      totalQuantity: sql<number>`sum(${consumptionItemsTable.quantity})::int`,
+      totalRevenue: sql<number>`coalesce(sum(case when ${consumptionItemsTable.unitPrice} is not null then ${consumptionItemsTable.quantity} * ${consumptionItemsTable.unitPrice} else 0 end), 0)`,
+      hasPrice: sql<boolean>`bool_or(${consumptionItemsTable.unitPrice} is not null)`,
+    })
+    .from(consumptionItemsTable)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .groupBy(consumptionItemsTable.name)
+    .orderBy(sql`sum(${consumptionItemsTable.quantity}) desc`);
+
+  res.json(GetConsumptionStatsResponse.parse(rows));
+});
 
 router.get("/tables/:tableId/consumptions", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.tableId) ? req.params.tableId[0] : req.params.tableId;

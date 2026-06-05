@@ -11,6 +11,7 @@ import { Reservations } from "@/pages/reservations";
 import { ReservationForm } from "@/pages/reservation-form";
 import { KitchenSummary } from "@/pages/kitchen-summary";
 import { Listino } from "@/pages/listino";
+import { Statistiche } from "@/pages/statistiche";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,6 +33,7 @@ function Router() {
         <Route path="/prenotazioni/:id" component={ReservationForm} />
         <Route path="/cucina" component={KitchenSummary} />
         <Route path="/listino" component={Listino} />
+        <Route path="/statistiche" component={Statistiche} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

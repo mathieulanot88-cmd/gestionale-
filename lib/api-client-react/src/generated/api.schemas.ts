@@ -357,6 +357,13 @@ export interface MenuItemUpdate {
   active?: boolean;
 }
 
+export interface ConsumptionStatRow {
+  name: string;
+  totalQuantity: number;
+  totalRevenue: number;
+  hasPrice: boolean;
+}
+
 export type ConsumptionItemService = typeof ConsumptionItemService[keyof typeof ConsumptionItemService];
 
 
@@ -452,6 +459,26 @@ export type GetTodayReservationsParams = {
  */
 date?: string;
 };
+
+export type GetConsumptionStatsParams = {
+/**
+ * Start date YYYY-MM-DD (inclusive)
+ */
+dateFrom?: string;
+/**
+ * End date YYYY-MM-DD (inclusive)
+ */
+dateTo?: string;
+service?: GetConsumptionStatsService;
+};
+
+export type GetConsumptionStatsService = typeof GetConsumptionStatsService[keyof typeof GetConsumptionStatsService];
+
+
+export const GetConsumptionStatsService = {
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
 
 export type GetConsumptionsParams = {
 date: string;
