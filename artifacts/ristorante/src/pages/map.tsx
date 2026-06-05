@@ -11,7 +11,7 @@ import {
 import { format } from "date-fns";
 import {
   Calendar as CalendarIcon, Clock, Users, RefreshCw, Pencil, Plus,
-  Trash2, Check, X, AlertTriangle, Leaf, Sprout, GripVertical, Coffee, Moon,
+  Trash2, Check, X, AlertTriangle, Leaf, Sprout, GripVertical, Coffee, Moon, UtensilsCrossed,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -41,6 +41,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ConsumptionDialog } from "@/components/consumption-dialog";
 
 type TableShape = "round" | "square" | "rectangular";
 type TableServices = "both" | "pranzo" | "cena";
@@ -145,6 +146,7 @@ export function MapView() {
   // Dialog state
   const [editingTable, setEditingTable] = useState<(TableFormData & { id?: number }) | null>(null);
   const [deletingTableId, setDeletingTableId] = useState<number | null>(null);
+  const [consumptionTable, setConsumptionTable] = useState<{ id: number; number: string } | null>(null);
 
   const formattedDate = format(date, "yyyy-MM-dd");
   const queryClient = useQueryClient();
@@ -560,7 +562,7 @@ export function MapView() {
                                 )}
                               </div>
                             )}
-                            <div className="pt-1">
+                            <div className="pt-1 space-y-1.5">
                               {isAvailable ? (
                                 <Link href={`/prenotazioni/nuova?tableId=${table.tableId}&date=${formattedDate}&time=${time}`}>
                                   <Button size="sm" className="w-full" data-testid={`btn-new-reservation-${table.tableId}`}>Nuova Prenotazione</Button>
@@ -570,6 +572,16 @@ export function MapView() {
                                   <Button size="sm" variant="outline" className="w-full" data-testid={`btn-view-reservation-${table.tableId}`}>Dettagli Prenotazione</Button>
                                 </Link>
                               )}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="w-full gap-1.5"
+                                onClick={() => setConsumptionTable({ id: table.tableId, number: table.tableNumber })}
+                                data-testid={`btn-consumptions-${table.tableId}`}
+                              >
+                                <UtensilsCrossed className="w-3.5 h-3.5" />
+                                Consumazioni
+                              </Button>
                             </div>
                           </div>
                         </PopoverContent>
@@ -636,6 +648,18 @@ export function MapView() {
           onSave={handleSaveTable}
           onClose={() => setEditingTable(null)}
           isSaving={createTable.isPending || updateTable.isPending}
+        />
+      )}
+
+      {/* Consumptions Dialog */}
+      {consumptionTable && (
+        <ConsumptionDialog
+          open={!!consumptionTable}
+          onOpenChange={(open) => { if (!open) setConsumptionTable(null); }}
+          tableId={consumptionTable.id}
+          tableNumber={consumptionTable.number}
+          date={date}
+          service={service}
         />
       )}
 

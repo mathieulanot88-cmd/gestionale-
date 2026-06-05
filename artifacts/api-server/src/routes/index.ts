@@ -3,6 +3,7 @@ import healthRouter from "./health";
 import tablesRouter from "./tables";
 import reservationsRouter from "./reservations";
 import dashboardRouter from "./dashboard";
+import consumptionsRouter from "./consumptions";
 
 const router: IRouter = Router();
 
@@ -10,5 +11,6 @@ router.use(healthRouter);
 router.use(tablesRouter);
 router.use(reservationsRouter);
 router.use(dashboardRouter);
+router.use(consumptionsRouter);
 
 export default router;

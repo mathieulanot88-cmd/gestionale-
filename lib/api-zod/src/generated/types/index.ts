@@ -6,8 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './consumptionItem';
+export * from './consumptionItemInput';
+export * from './consumptionItemInputService';
+export * from './consumptionItemService';
+export * from './consumptionItemUpdate';
 export * from './dashboardSummary';
 export * from './dashboardSummaryStatusBreakdown';
+export * from './getConsumptionsParams';
+export * from './getConsumptionsService';
 export * from './getDashboardSummaryParams';
 export * from './getTablesAvailabilityParams';
 export * from './getTodayReservationsParams';

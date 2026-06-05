@@ -16,6 +16,8 @@ tags:
     description: Reservation management
   - name: dashboard
     description: Dashboard and summary data
+  - name: consumptions
+    description: Table consumption tracking
 paths:
   /healthz:
     get:
@@ -268,6 +270,103 @@ paths:
       operationId: deleteReservation
       tags: [reservations]
       summary: Delete a reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /tables/{tableId}/consumptions:
+    get:
+      operationId: getConsumptions
+      tags: [consumptions]
+      summary: List consumption items for a table/date/service
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: service
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [pranzo, cena]
+      responses:
+        "200":
+          description: List of consumption items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConsumptionItem"
+    post:
+      operationId: addConsumptionItem
+      tags: [consumptions]
+      summary: Add a consumption item to a table
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsumptionItemInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsumptionItem"
+
+  /consumptions/{id}:
+    patch:
+      operationId: updateConsumptionItem
+      tags: [consumptions]
+      summary: Update quantity or notes of a consumption item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsumptionItemUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsumptionItem"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteConsumptionItem
+      tags: [consumptions]
+      summary: Remove a consumption item
       parameters:
         - name: id
           in: path
@@ -608,6 +707,53 @@ components:
         intoleranceCount:
           type: integer
         createdAt:
+          type: string
+
+    ConsumptionItem:
+      type: object
+      required: [id, tableId, date, service, name, quantity, createdAt]
+      properties:
+        id:
+          type: integer
+        tableId:
+          type: integer
+        date:
+          type: string
+          description: Date in YYYY-MM-DD format
+        service:
+          type: string
+          enum: [pranzo, cena]
+        name:
+          type: string
+        quantity:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ConsumptionItemInput:
+      type: object
+      required: [date, service, name, quantity]
+      properties:
+        date:
+          type: string
+        service:
+          type: string
+          enum: [pranzo, cena]
+        name:
+          type: string
+        quantity:
+          type: integer
+        notes:
+          type: string
+
+    ConsumptionItemUpdate:
+      type: object
+      properties:
+        quantity:
+          type: integer
+        notes:
           type: string
 
     DashboardSummary:

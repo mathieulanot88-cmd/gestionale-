@@ -315,6 +315,79 @@ export const DeleteReservationParams = zod.object({
 
 
 /**
+ * @summary List consumption items for a table/date/service
+ */
+export const GetConsumptionsParams = zod.object({
+  "tableId": zod.coerce.number()
+})
+
+export const GetConsumptionsQueryParams = zod.object({
+  "date": zod.coerce.string(),
+  "service": zod.enum(['pranzo', 'cena'])
+})
+
+export const GetConsumptionsResponseItem = zod.object({
+  "id": zod.number(),
+  "tableId": zod.number(),
+  "date": zod.string().describe('Date in YYYY-MM-DD format'),
+  "service": zod.enum(['pranzo', 'cena']),
+  "name": zod.string(),
+  "quantity": zod.number(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const GetConsumptionsResponse = zod.array(GetConsumptionsResponseItem)
+
+
+/**
+ * @summary Add a consumption item to a table
+ */
+export const AddConsumptionItemParams = zod.object({
+  "tableId": zod.coerce.number()
+})
+
+export const AddConsumptionItemBody = zod.object({
+  "date": zod.string(),
+  "service": zod.enum(['pranzo', 'cena']),
+  "name": zod.string(),
+  "quantity": zod.number(),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary Update quantity or notes of a consumption item
+ */
+export const UpdateConsumptionItemParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateConsumptionItemBody = zod.object({
+  "quantity": zod.number().optional(),
+  "notes": zod.string().optional()
+})
+
+export const UpdateConsumptionItemResponse = zod.object({
+  "id": zod.number(),
+  "tableId": zod.number(),
+  "date": zod.string().describe('Date in YYYY-MM-DD format'),
+  "service": zod.enum(['pranzo', 'cena']),
+  "name": zod.string(),
+  "quantity": zod.number(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Remove a consumption item
+ */
+export const DeleteConsumptionItemParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
  * @summary Get dashboard summary statistics
  */
 export const GetDashboardSummaryQueryParams = zod.object({

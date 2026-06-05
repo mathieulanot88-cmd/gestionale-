@@ -334,6 +334,48 @@ export interface ReservationWithTable {
   createdAt: string;
 }
 
+export type ConsumptionItemService = typeof ConsumptionItemService[keyof typeof ConsumptionItemService];
+
+
+export const ConsumptionItemService = {
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
+
+export interface ConsumptionItem {
+  id: number;
+  tableId: number;
+  /** Date in YYYY-MM-DD format */
+  date: string;
+  service: ConsumptionItemService;
+  name: string;
+  quantity: number;
+  /** @nullable */
+  notes?: string | null;
+  createdAt: string;
+}
+
+export type ConsumptionItemInputService = typeof ConsumptionItemInputService[keyof typeof ConsumptionItemInputService];
+
+
+export const ConsumptionItemInputService = {
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
+
+export interface ConsumptionItemInput {
+  date: string;
+  service: ConsumptionItemInputService;
+  name: string;
+  quantity: number;
+  notes?: string;
+}
+
+export interface ConsumptionItemUpdate {
+  quantity?: number;
+  notes?: string;
+}
+
 export type DashboardSummaryStatusBreakdown = {
   confirmed: number;
   pending: number;
@@ -383,6 +425,19 @@ export type GetTodayReservationsParams = {
  */
 date?: string;
 };
+
+export type GetConsumptionsParams = {
+date: string;
+service: GetConsumptionsService;
+};
+
+export type GetConsumptionsService = typeof GetConsumptionsService[keyof typeof GetConsumptionsService];
+
+
+export const GetConsumptionsService = {
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
 
 export type GetDashboardSummaryParams = {
 /**

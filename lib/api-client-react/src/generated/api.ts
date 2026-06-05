@@ -20,7 +20,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ConsumptionItem,
+  ConsumptionItemInput,
+  ConsumptionItemUpdate,
   DashboardSummary,
+  GetConsumptionsParams,
   GetDashboardSummaryParams,
   GetTablesAvailabilityParams,
   GetTodayReservationsParams,
@@ -1033,6 +1037,309 @@ export const useDeleteReservation = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteReservationMutationOptions(options));
+    }
+
+export const getGetConsumptionsUrl = (tableId: number,
+    params: GetConsumptionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tables/${tableId}/consumptions?${stringifiedParams}` : `/api/tables/${tableId}/consumptions`
+}
+
+/**
+ * @summary List consumption items for a table/date/service
+ */
+export const getConsumptions = async (tableId: number,
+    params: GetConsumptionsParams, options?: RequestInit): Promise<ConsumptionItem[]> => {
+
+  return customFetch<ConsumptionItem[]>(getGetConsumptionsUrl(tableId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetConsumptionsQueryKey = (tableId: number,
+    params?: GetConsumptionsParams,) => {
+    return [
+    `/api/tables/${tableId}/consumptions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetConsumptionsQueryOptions = <TData = Awaited<ReturnType<typeof getConsumptions>>, TError = ErrorType<unknown>>(tableId: number,
+    params: GetConsumptionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getConsumptions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetConsumptionsQueryKey(tableId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConsumptions>>> = ({ signal }) => getConsumptions(tableId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(tableId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getConsumptions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetConsumptionsQueryResult = NonNullable<Awaited<ReturnType<typeof getConsumptions>>>
+export type GetConsumptionsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List consumption items for a table/date/service
+ */
+
+export function useGetConsumptions<TData = Awaited<ReturnType<typeof getConsumptions>>, TError = ErrorType<unknown>>(
+ tableId: number,
+    params: GetConsumptionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getConsumptions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetConsumptionsQueryOptions(tableId,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddConsumptionItemUrl = (tableId: number,) => {
+
+
+
+
+  return `/api/tables/${tableId}/consumptions`
+}
+
+/**
+ * @summary Add a consumption item to a table
+ */
+export const addConsumptionItem = async (tableId: number,
+    consumptionItemInput: ConsumptionItemInput, options?: RequestInit): Promise<ConsumptionItem> => {
+
+  return customFetch<ConsumptionItem>(getAddConsumptionItemUrl(tableId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      consumptionItemInput,)
+  }
+);}
+
+
+
+
+export const getAddConsumptionItemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addConsumptionItem>>, TError,{tableId: number;data: BodyType<ConsumptionItemInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addConsumptionItem>>, TError,{tableId: number;data: BodyType<ConsumptionItemInput>}, TContext> => {
+
+const mutationKey = ['addConsumptionItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addConsumptionItem>>, {tableId: number;data: BodyType<ConsumptionItemInput>}> = (props) => {
+          const {tableId,data} = props ?? {};
+
+          return  addConsumptionItem(tableId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddConsumptionItemMutationResult = NonNullable<Awaited<ReturnType<typeof addConsumptionItem>>>
+    export type AddConsumptionItemMutationBody = BodyType<ConsumptionItemInput>
+    export type AddConsumptionItemMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Add a consumption item to a table
+ */
+export const useAddConsumptionItem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addConsumptionItem>>, TError,{tableId: number;data: BodyType<ConsumptionItemInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addConsumptionItem>>,
+        TError,
+        {tableId: number;data: BodyType<ConsumptionItemInput>},
+        TContext
+      > => {
+      return useMutation(getAddConsumptionItemMutationOptions(options));
+    }
+
+export const getUpdateConsumptionItemUrl = (id: number,) => {
+
+
+
+
+  return `/api/consumptions/${id}`
+}
+
+/**
+ * @summary Update quantity or notes of a consumption item
+ */
+export const updateConsumptionItem = async (id: number,
+    consumptionItemUpdate: ConsumptionItemUpdate, options?: RequestInit): Promise<ConsumptionItem> => {
+
+  return customFetch<ConsumptionItem>(getUpdateConsumptionItemUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      consumptionItemUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateConsumptionItemMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConsumptionItem>>, TError,{id: number;data: BodyType<ConsumptionItemUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateConsumptionItem>>, TError,{id: number;data: BodyType<ConsumptionItemUpdate>}, TContext> => {
+
+const mutationKey = ['updateConsumptionItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateConsumptionItem>>, {id: number;data: BodyType<ConsumptionItemUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateConsumptionItem(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateConsumptionItemMutationResult = NonNullable<Awaited<ReturnType<typeof updateConsumptionItem>>>
+    export type UpdateConsumptionItemMutationBody = BodyType<ConsumptionItemUpdate>
+    export type UpdateConsumptionItemMutationError = ErrorType<void>
+
+    /**
+ * @summary Update quantity or notes of a consumption item
+ */
+export const useUpdateConsumptionItem = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConsumptionItem>>, TError,{id: number;data: BodyType<ConsumptionItemUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateConsumptionItem>>,
+        TError,
+        {id: number;data: BodyType<ConsumptionItemUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateConsumptionItemMutationOptions(options));
+    }
+
+export const getDeleteConsumptionItemUrl = (id: number,) => {
+
+
+
+
+  return `/api/consumptions/${id}`
+}
+
+/**
+ * @summary Remove a consumption item
+ */
+export const deleteConsumptionItem = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteConsumptionItemUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteConsumptionItemMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteConsumptionItem>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteConsumptionItem>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteConsumptionItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteConsumptionItem>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteConsumptionItem(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteConsumptionItemMutationResult = NonNullable<Awaited<ReturnType<typeof deleteConsumptionItem>>>
+
+    export type DeleteConsumptionItemMutationError = ErrorType<void>
+
+    /**
+ * @summary Remove a consumption item
+ */
+export const useDeleteConsumptionItem = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteConsumptionItem>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteConsumptionItem>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteConsumptionItemMutationOptions(options));
     }
 
 export const getGetDashboardSummaryUrl = (params?: GetDashboardSummaryParams,) => {
