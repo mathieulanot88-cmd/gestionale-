@@ -4,6 +4,7 @@ import tablesRouter from "./tables";
 import reservationsRouter from "./reservations";
 import dashboardRouter from "./dashboard";
 import consumptionsRouter from "./consumptions";
+import menuItemsRouter from "./menu-items";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(tablesRouter);
 router.use(reservationsRouter);
 router.use(dashboardRouter);
 router.use(consumptionsRouter);
+router.use(menuItemsRouter);
 
 export default router;

@@ -8,5 +8,6 @@
 
 export interface ConsumptionItemUpdate {
   quantity?: number;
+  unitPrice?: number;
   notes?: string;
 }

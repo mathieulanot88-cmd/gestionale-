@@ -18,6 +18,8 @@ tags:
     description: Dashboard and summary data
   - name: consumptions
     description: Table consumption tracking
+  - name: menuItems
+    description: Menu item catalogue with prices
 paths:
   /healthz:
     get:
@@ -379,6 +381,86 @@ paths:
         "404":
           description: Not found
 
+  /menu-items:
+    get:
+      operationId: getMenuItems
+      tags: [menuItems]
+      summary: List all menu items
+      parameters:
+        - name: activeOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of menu items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuItem"
+    post:
+      operationId: createMenuItem
+      tags: [menuItems]
+      summary: Create a new menu item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuItemInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+
+  /menu-items/{id}:
+    patch:
+      operationId: updateMenuItem
+      tags: [menuItems]
+      summary: Update a menu item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuItemUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteMenuItem
+      tags: [menuItems]
+      summary: Delete a menu item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -709,6 +791,51 @@ components:
         createdAt:
           type: string
 
+    MenuItem:
+      type: object
+      required: [id, name, category, price, active, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+          format: float
+        active:
+          type: boolean
+        createdAt:
+          type: string
+
+    MenuItemInput:
+      type: object
+      required: [name, category, price]
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+          format: float
+        active:
+          type: boolean
+
+    MenuItemUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+          format: float
+        active:
+          type: boolean
+
     ConsumptionItem:
       type: object
       required: [id, tableId, date, service, name, quantity, createdAt]
@@ -727,6 +854,9 @@ components:
           type: string
         quantity:
           type: integer
+        unitPrice:
+          type: ["number", "null"]
+          format: float
         notes:
           type: ["string", "null"]
         createdAt:
@@ -745,6 +875,9 @@ components:
           type: string
         quantity:
           type: integer
+        unitPrice:
+          type: number
+          format: float
         notes:
           type: string
 
@@ -753,6 +886,9 @@ components:
       properties:
         quantity:
           type: integer
+        unitPrice:
+          type: number
+          format: float
         notes:
           type: string
 

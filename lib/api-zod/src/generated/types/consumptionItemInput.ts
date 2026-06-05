@@ -12,5 +12,6 @@ export interface ConsumptionItemInput {
   service: ConsumptionItemInputService;
   name: string;
   quantity: number;
+  unitPrice?: number;
   notes?: string;
 }

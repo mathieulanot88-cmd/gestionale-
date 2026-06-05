@@ -334,6 +334,29 @@ export interface ReservationWithTable {
   createdAt: string;
 }
 
+export interface MenuItem {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface MenuItemInput {
+  name: string;
+  category: string;
+  price: number;
+  active?: boolean;
+}
+
+export interface MenuItemUpdate {
+  name?: string;
+  category?: string;
+  price?: number;
+  active?: boolean;
+}
+
 export type ConsumptionItemService = typeof ConsumptionItemService[keyof typeof ConsumptionItemService];
 
 
@@ -350,6 +373,8 @@ export interface ConsumptionItem {
   service: ConsumptionItemService;
   name: string;
   quantity: number;
+  /** @nullable */
+  unitPrice?: number | null;
   /** @nullable */
   notes?: string | null;
   createdAt: string;
@@ -368,11 +393,13 @@ export interface ConsumptionItemInput {
   service: ConsumptionItemInputService;
   name: string;
   quantity: number;
+  unitPrice?: number;
   notes?: string;
 }
 
 export interface ConsumptionItemUpdate {
   quantity?: number;
+  unitPrice?: number;
   notes?: string;
 }
 
@@ -438,6 +465,10 @@ export const GetConsumptionsService = {
   pranzo: 'pranzo',
   cena: 'cena',
 } as const;
+
+export type GetMenuItemsParams = {
+activeOnly?: boolean;
+};
 
 export type GetDashboardSummaryParams = {
 /**

@@ -333,6 +333,7 @@ export const GetConsumptionsResponseItem = zod.object({
   "service": zod.enum(['pranzo', 'cena']),
   "name": zod.string(),
   "quantity": zod.number(),
+  "unitPrice": zod.number().nullish(),
   "notes": zod.string().nullish(),
   "createdAt": zod.string()
 })
@@ -351,6 +352,7 @@ export const AddConsumptionItemBody = zod.object({
   "service": zod.enum(['pranzo', 'cena']),
   "name": zod.string(),
   "quantity": zod.number(),
+  "unitPrice": zod.number().optional(),
   "notes": zod.string().optional()
 })
 
@@ -364,6 +366,7 @@ export const UpdateConsumptionItemParams = zod.object({
 
 export const UpdateConsumptionItemBody = zod.object({
   "quantity": zod.number().optional(),
+  "unitPrice": zod.number().optional(),
   "notes": zod.string().optional()
 })
 
@@ -374,6 +377,7 @@ export const UpdateConsumptionItemResponse = zod.object({
   "service": zod.enum(['pranzo', 'cena']),
   "name": zod.string(),
   "quantity": zod.number(),
+  "unitPrice": zod.number().nullish(),
   "notes": zod.string().nullish(),
   "createdAt": zod.string()
 })
@@ -383,6 +387,67 @@ export const UpdateConsumptionItemResponse = zod.object({
  * @summary Remove a consumption item
  */
 export const DeleteConsumptionItemParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary List all menu items
+ */
+export const GetMenuItemsQueryParams = zod.object({
+  "activeOnly": zod.coerce.boolean().optional()
+})
+
+export const GetMenuItemsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "category": zod.string(),
+  "price": zod.number(),
+  "active": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const GetMenuItemsResponse = zod.array(GetMenuItemsResponseItem)
+
+
+/**
+ * @summary Create a new menu item
+ */
+export const CreateMenuItemBody = zod.object({
+  "name": zod.string(),
+  "category": zod.string(),
+  "price": zod.number(),
+  "active": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Update a menu item
+ */
+export const UpdateMenuItemParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateMenuItemBody = zod.object({
+  "name": zod.string().optional(),
+  "category": zod.string().optional(),
+  "price": zod.number().optional(),
+  "active": zod.boolean().optional()
+})
+
+export const UpdateMenuItemResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "category": zod.string(),
+  "price": zod.number(),
+  "active": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a menu item
+ */
+export const DeleteMenuItemParams = zod.object({
   "id": zod.coerce.number()
 })
 

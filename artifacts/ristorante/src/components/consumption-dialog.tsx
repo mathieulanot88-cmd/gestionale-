@@ -5,7 +5,9 @@ import {
   useAddConsumptionItem,
   useUpdateConsumptionItem,
   useDeleteConsumptionItem,
+  useGetMenuItems,
   getGetConsumptionsQueryKey,
+  getGetMenuItemsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,23 +19,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Minus, Plus, Trash2, Loader2, UtensilsCrossed } from "lucide-react";
+import { Minus, Plus, Trash2, Loader2, UtensilsCrossed, Euro } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const QUICK_ITEMS = [
-  { label: "Acqua nat.", name: "Acqua naturale" },
-  { label: "Acqua gas.", name: "Acqua frizzante" },
-  { label: "Vino bianco", name: "Vino bianco" },
-  { label: "Vino rosso", name: "Vino rosso" },
-  { label: "Vino rosé", name: "Vino rosé" },
-  { label: "Birra", name: "Birra" },
-  { label: "Coperto", name: "Coperto" },
-  { label: "Menu fisso", name: "Menu fisso" },
-  { label: "Caffè", name: "Caffè" },
-  { label: "Digestivo", name: "Digestivo" },
-  { label: "Amaro", name: "Amaro" },
-  { label: "Dessert", name: "Dessert" },
-];
 
 interface Props {
   open: boolean;
@@ -59,13 +46,19 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
     { query: { enabled: open, queryKey } }
   );
 
+  const menuQueryKey = getGetMenuItemsQueryKey({ activeOnly: true });
+  const { data: menuItems = [] } = useGetMenuItems(
+    { activeOnly: true },
+    { query: { enabled: open, queryKey: menuQueryKey } }
+  );
+
   const addItem = useAddConsumptionItem();
   const updateItem = useUpdateConsumptionItem();
   const deleteItem = useDeleteConsumptionItem();
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getGetConsumptionsQueryKey(tableId, params) });
 
-  const handleAdd = (name: string) => {
+  const handleAdd = (name: string, unitPrice?: number) => {
     if (!name.trim()) return;
     const existing = items.find(i => i.name.toLowerCase() === name.trim().toLowerCase());
     if (existing) {
@@ -75,7 +68,16 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
       );
     } else {
       addItem.mutate(
-        { tableId, data: { date: dateStr, service, name: name.trim(), quantity: 1 } },
+        {
+          tableId,
+          data: {
+            date: dateStr,
+            service,
+            name: name.trim(),
+            quantity: 1,
+            ...(unitPrice !== undefined ? { unitPrice } : {}),
+          },
+        },
         {
           onSuccess: () => { invalidate(); setCustomName(""); },
           onError: () => toast({ variant: "destructive", title: "Errore aggiunta voce" }),
@@ -98,6 +100,14 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
   };
 
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
+  const totalEuro = items.reduce((s, i) => s + (i.unitPrice != null ? i.unitPrice * i.quantity : 0), 0);
+  const hasPrices = items.some(i => i.unitPrice != null);
+
+  const groupedMenu = menuItems.reduce<Record<string, typeof menuItems>>((acc, mi) => {
+    if (!acc[mi.category]) acc[mi.category] = [];
+    acc[mi.category].push(mi);
+    return acc;
+  }, {});
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -113,22 +123,36 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto space-y-4 py-2 min-h-0">
-          {/* Quick-add buttons */}
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Aggiungi veloce</p>
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_ITEMS.map(q => (
-                <button
-                  key={q.name}
-                  type="button"
-                  onClick={() => handleAdd(q.name)}
-                  className="px-2.5 py-1 text-xs rounded-full border border-border hover:bg-primary/10 hover:border-primary hover:text-primary transition-colors"
-                >
-                  {q.label}
-                </button>
-              ))}
+          {/* Quick-add from listino */}
+          {menuItems.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Dal listino</p>
+              <div className="space-y-2">
+                {Object.entries(groupedMenu).map(([cat, catItems]) => (
+                  <div key={cat}>
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">{cat}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {catItems.map(mi => (
+                        <button
+                          key={mi.id}
+                          type="button"
+                          onClick={() => handleAdd(mi.name, mi.price > 0 ? mi.price : undefined)}
+                          className="group flex items-center gap-1 px-2.5 py-1 text-xs rounded-full border border-border hover:bg-primary/10 hover:border-primary hover:text-primary transition-colors"
+                        >
+                          <span>{mi.name}</span>
+                          {mi.price > 0 && (
+                            <span className="text-[10px] text-muted-foreground group-hover:text-primary/70 font-mono">
+                              €{mi.price.toFixed(2)}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Custom item input */}
           <div className="flex gap-2">
@@ -170,7 +194,14 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
                     key={item.id}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors group"
                   >
-                    <span className="flex-1 text-sm font-medium">{item.name}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{item.name}</p>
+                      {item.unitPrice != null && (
+                        <p className="text-[11px] text-muted-foreground font-mono">
+                          €{item.unitPrice.toFixed(2)} × {item.quantity} = €{(item.unitPrice * item.quantity).toFixed(2)}
+                        </p>
+                      )}
+                    </div>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -204,6 +235,24 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
             )}
           </div>
         </div>
+
+        {/* Total footer */}
+        {hasPrices && items.length > 0 && (
+          <div className="border-t pt-3 mt-1">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Euro className="w-4 h-4" />
+                <span>Totale</span>
+                {items.some(i => i.unitPrice == null) && (
+                  <span className="text-[10px] text-amber-600">(voci senza prezzo escluse)</span>
+                )}
+              </div>
+              <span className="text-xl font-bold font-mono text-primary">
+                € {totalEuro.toFixed(2)}
+              </span>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

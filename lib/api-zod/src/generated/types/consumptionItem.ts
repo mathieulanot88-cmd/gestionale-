@@ -16,6 +16,8 @@ export interface ConsumptionItem {
   name: string;
   quantity: number;
   /** @nullable */
+  unitPrice?: number | null;
+  /** @nullable */
   notes?: string | null;
   createdAt: string;
 }
