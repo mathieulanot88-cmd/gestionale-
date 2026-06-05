@@ -13,6 +13,13 @@ import {
 
 const router: IRouter = Router();
 
+function serializeItem(item: Record<string, unknown>) {
+  return {
+    ...item,
+    createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : item.createdAt,
+  };
+}
+
 router.get("/menu-items", async (req, res): Promise<void> => {
   const query = GetMenuItemsQueryParams.safeParse(req.query);
   if (!query.success) { res.status(400).json({ error: query.error.message }); return; }
@@ -30,7 +37,7 @@ router.post("/menu-items", async (req, res): Promise<void> => {
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
   const [item] = await db.insert(menuItemsTable).values(parsed.data).returning();
-  res.status(201).json(UpdateMenuItemResponse.parse(item));
+  res.status(201).json(UpdateMenuItemResponse.parse(serializeItem(item)));
 });
 
 router.patch("/menu-items/:id", async (req, res): Promise<void> => {
@@ -48,7 +55,7 @@ router.patch("/menu-items/:id", async (req, res): Promise<void> => {
     .returning();
 
   if (!item) { res.status(404).json({ error: "Menu item not found" }); return; }
-  res.json(UpdateMenuItemResponse.parse(item));
+  res.json(UpdateMenuItemResponse.parse(serializeItem(item)));
 });
 
 router.delete("/menu-items/:id", async (req, res): Promise<void> => {
