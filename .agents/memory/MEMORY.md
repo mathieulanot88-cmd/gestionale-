@@ -1,0 +1,3 @@
+- [Pranzo/Cena layout architecture](layout-architecture.md) — independent layouts via table_service_layouts junction table; key patterns for routes and frontend.
+- [Orval/codegen quirk](orval-quirk.md) — the post-merge task added an auto-fix node script to orval.config that removes the duplicate export; no longer needs manual fix.
+- [Drizzle push TTY issue](drizzle-push-tty.md) — destructive drizzle-kit push fails without TTY; use raw SQL via executeSql then push for non-destructive schema additions.

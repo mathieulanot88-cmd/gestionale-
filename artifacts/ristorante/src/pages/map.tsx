@@ -5,6 +5,8 @@ import {
   useCreateTable,
   useUpdateTable,
   useDeleteTable,
+  useUpsertTableLayout,
+  useRemoveTableFromService,
   getListTablesQueryKey,
   getGetTablesAvailabilityQueryKey,
 } from "@workspace/api-client-react";
@@ -141,14 +143,14 @@ export function MapView() {
 
   // Dialog state
   const [editingTable, setEditingTable] = useState<(TableFormData & { id?: number }) | null>(null);
-  const [deletingTableId, setDeletingTableId] = useState<number | null>(null);
+  const [removingFromService, setRemovingFromService] = useState<{ id: number; number: string } | null>(null);
   const [consumptionTable, setConsumptionTable] = useState<{ id: number; number: string } | null>(null);
 
   const formattedDate = format(date, "yyyy-MM-dd");
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: tables, isLoading: tablesLoading } = useListTables();
+  const { data: tables } = useListTables();
   const { data: availability, isLoading: availLoading, isError, refetch } = useGetTablesAvailability({
     date: formattedDate,
     time,
@@ -157,13 +159,27 @@ export function MapView() {
   const createTable = useCreateTable();
   const updateTable = useUpdateTable();
   const deleteTable = useDeleteTable();
+  const upsertLayout = useUpsertTableLayout();
+  const removeFromService = useRemoveTableFromService();
 
-  const isLoading = tablesLoading || availLoading;
-
-  // Compute rooms from tables list, with preferred display order
+  // Rooms derived from current service availability (independent per service)
   const ROOM_ORDER = ["Sala principale", "Sala 2", "Terrazza"];
   const rooms = useMemo(() => {
-    if (!tables) return [];
+    const source = availability ?? [];
+    const unique = [...new Set(source.map(t => t.room))];
+    return unique.sort((a, b) => {
+      const ia = ROOM_ORDER.indexOf(a);
+      const ib = ROOM_ORDER.indexOf(b);
+      if (ia === -1 && ib === -1) return a.localeCompare(b);
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+  }, [availability]);
+
+  // All rooms across all tables (for add-to-service panel)
+  const allRooms = useMemo(() => {
+    if (!tables) return rooms;
     const unique = [...new Set(tables.map(t => t.room))];
     return unique.sort((a, b) => {
       const ia = ROOM_ORDER.indexOf(a);
@@ -175,9 +191,15 @@ export function MapView() {
     });
   }, [tables]);
 
-  const currentRoom = activeRoom ?? rooms[0] ?? "";
+  // Tables NOT in current service layout
+  const tablesNotInService = useMemo(() => {
+    if (!tables || !availability) return [];
+    const inServiceIds = new Set(availability.map(t => t.tableId));
+    return tables.filter(t => !inServiceIds.has(t.id));
+  }, [tables, availability]);
 
-  // Merge availability data with positions (for dragging)
+  const currentRoom = activeRoom ?? rooms[0] ?? (allRooms[0] ?? "");
+
   const roomTables = useMemo(() => {
     if (!availability) return [];
     return availability.filter(t => t.room === currentRoom).map(t => ({
@@ -187,6 +209,10 @@ export function MapView() {
     }));
   }, [availability, currentRoom, tablePositions]);
 
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: getListTablesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() });
+  };
 
   // Drag handlers
   const handleMouseDown = useCallback((e: React.MouseEvent, tableId: number, tableX: number, tableY: number) => {
@@ -213,30 +239,32 @@ export function MapView() {
     if (draggingId === null) return;
     const pos = tablePositions[draggingId];
     if (pos) {
-      updateTable.mutate({ id: draggingId, data: { x: pos.x, y: pos.y } }, {
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() }),
-      });
+      // Save position for CURRENT SERVICE ONLY
+      upsertLayout.mutate(
+        { id: draggingId, service, data: { x: pos.x, y: pos.y } },
+        { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() }) }
+      );
     }
     setDraggingId(null);
-  }, [draggingId, tablePositions, updateTable, queryClient]);
+  }, [draggingId, tablePositions, service, upsertLayout, queryClient]);
 
   const handleSaveTable = (data: TableFormData & { id?: number }) => {
     if (data.id) {
+      // Update table metadata (no service change)
       updateTable.mutate({ id: data.id, data }, {
         onSuccess: () => {
           toast({ title: "Tavolo aggiornato" });
-          queryClient.invalidateQueries({ queryKey: getListTablesQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() });
+          invalidateAll();
           setEditingTable(null);
         },
         onError: () => toast({ variant: "destructive", title: "Errore aggiornamento tavolo" }),
       });
     } else {
-      createTable.mutate({ data }, {
+      // Create table + add to CURRENT SERVICE ONLY
+      createTable.mutate({ data: { ...data, service } }, {
         onSuccess: () => {
-          toast({ title: "Tavolo aggiunto" });
-          queryClient.invalidateQueries({ queryKey: getListTablesQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() });
+          toast({ title: `Tavolo aggiunto al ${service === "pranzo" ? "Pranzo" : "Cena"}` });
+          invalidateAll();
           setEditingTable(null);
         },
         onError: () => toast({ variant: "destructive", title: "Errore creazione tavolo" }),
@@ -244,16 +272,28 @@ export function MapView() {
     }
   };
 
-  const handleDeleteTable = (id: number) => {
-    deleteTable.mutate({ id }, {
+  const handleRemoveFromService = (id: number) => {
+    removeFromService.mutate({ id, service }, {
       onSuccess: () => {
-        toast({ title: "Tavolo eliminato" });
-        queryClient.invalidateQueries({ queryKey: getListTablesQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() });
-        setDeletingTableId(null);
+        toast({ title: `Tavolo rimosso dal ${service === "pranzo" ? "Pranzo" : "Cena"}` });
+        invalidateAll();
+        setRemovingFromService(null);
       },
-      onError: () => toast({ variant: "destructive", title: "Impossibile eliminare il tavolo" }),
+      onError: () => toast({ variant: "destructive", title: "Impossibile rimuovere il tavolo" }),
     });
+  };
+
+  const handleAddToService = (tableId: number, defaultX = 50, defaultY = 50) => {
+    upsertLayout.mutate(
+      { id: tableId, service, data: { x: defaultX, y: defaultY } },
+      {
+        onSuccess: () => {
+          toast({ title: `Tavolo aggiunto al ${service === "pranzo" ? "Pranzo" : "Cena"}` });
+          invalidateAll();
+        },
+        onError: () => toast({ variant: "destructive", title: "Errore aggiunta tavolo" }),
+      }
+    );
   };
 
   return (
@@ -264,9 +304,10 @@ export function MapView() {
           <h1 className="text-3xl font-serif font-bold text-foreground tracking-tight">Mappa Sala</h1>
           <p className="text-muted-foreground">Situazione tavoli per servizio</p>
         </div>
-        <div className="flex items-center gap-2">
-          {!editorMode && (
-            <div className="flex items-center gap-2 bg-card p-2 rounded-lg border shadow-sm">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 bg-card p-2 rounded-lg border shadow-sm">
+            {/* Date picker — only in view mode */}
+            {!editorMode && (
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="w-[140px] justify-start text-left font-normal" data-testid="btn-date-picker">
@@ -278,35 +319,42 @@ export function MapView() {
                   <Calendar mode="single" selected={date} onSelect={(d) => d && setDate(d)} initialFocus />
                 </PopoverContent>
               </Popover>
-              <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
-                <Button
-                  size="sm"
-                  variant={service === "pranzo" ? "default" : "ghost"}
-                  className="h-8 gap-1.5 px-3"
-                  onClick={() => setService("pranzo")}
-                  data-testid="btn-service-pranzo"
-                >
-                  <Coffee className="w-3.5 h-3.5" /> Pranzo
-                </Button>
-                <Button
-                  size="sm"
-                  variant={service === "cena" ? "default" : "ghost"}
-                  className="h-8 gap-1.5 px-3"
-                  onClick={() => setService("cena")}
-                  data-testid="btn-service-cena"
-                >
-                  <Moon className="w-3.5 h-3.5" /> Cena
-                </Button>
-              </div>
+            )}
+
+            {/* Service toggle — ALWAYS visible (pranzo/cena affects both view & editor) */}
+            <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+              <Button
+                size="sm"
+                variant={service === "pranzo" ? "default" : "ghost"}
+                className="h-8 gap-1.5 px-3"
+                onClick={() => { setService("pranzo"); setActiveRoom(null); }}
+                data-testid="btn-service-pranzo"
+              >
+                <Coffee className="w-3.5 h-3.5" /> Pranzo
+              </Button>
+              <Button
+                size="sm"
+                variant={service === "cena" ? "default" : "ghost"}
+                className="h-8 gap-1.5 px-3"
+                onClick={() => { setService("cena"); setActiveRoom(null); }}
+                data-testid="btn-service-cena"
+              >
+                <Moon className="w-3.5 h-3.5" /> Cena
+              </Button>
+            </div>
+
+            {/* Refresh — only in view mode */}
+            {!editorMode && (
               <Button variant="ghost" size="icon" onClick={() => refetch()} data-testid="btn-refresh-map">
                 <RefreshCw className="h-4 w-4 text-muted-foreground" />
               </Button>
-            </div>
-          )}
+            )}
+          </div>
+
           <Button
             variant={editorMode ? "default" : "outline"}
             size="sm"
-            onClick={() => setEditorMode(e => !e)}
+            onClick={() => { setEditorMode(e => !e); setTablePositions({}); }}
             data-testid="btn-editor-mode"
             className="gap-2"
           >
@@ -316,9 +364,9 @@ export function MapView() {
       </div>
 
       {/* Room tabs */}
-      {rooms.length > 1 && (
+      {(rooms.length > 1 || (editorMode && allRooms.length > 1)) && (
         <div className="flex gap-1 mb-3 shrink-0 border-b">
-          {rooms.map(room => (
+          {(editorMode ? allRooms : rooms).map(room => (
             <button
               key={room}
               onClick={() => setActiveRoom(room)}
@@ -354,7 +402,7 @@ export function MapView() {
         </div>
       )}
 
-      {rooms.length <= 1 && editorMode && (
+      {rooms.length <= 1 && editorMode && allRooms.length <= 1 && (
         <div className="flex justify-end mb-2 shrink-0">
           <Button
             size="sm"
@@ -379,7 +427,7 @@ export function MapView() {
 
       {/* Floor map */}
       <div className="flex-1 bg-card rounded-xl border shadow-inner overflow-hidden relative min-h-[420px]">
-        {isLoading ? (
+        {availLoading ? (
           <div className="absolute inset-0 flex items-center justify-center">
             <RefreshCw className="w-8 h-8 animate-spin text-primary" />
           </div>
@@ -399,9 +447,9 @@ export function MapView() {
             onMouseLeave={handleMouseUp}
           >
             {editorMode && (
-              <div className="absolute top-3 left-3 text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded-full flex items-center gap-1">
+              <div className="absolute top-3 left-3 text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded-full flex items-center gap-1 z-10">
                 <GripVertical className="w-3 h-3" />
-                Trascina i tavoli per riposizionarli
+                Modifica {service === "pranzo" ? "Pranzo" : "Cena"} — trascina i tavoli per riposizionarli
               </div>
             )}
             <div className="relative w-full h-full bg-sidebar/30 rounded-lg border-2 border-dashed border-border/50">
@@ -445,7 +493,7 @@ export function MapView() {
                             <Users className="w-2.5 h-2.5" />{table.capacity}
                           </span>
                         </div>
-                        {/* Edit / Delete buttons in editor mode */}
+                        {/* Edit button */}
                         <button
                           className="absolute -top-2 -left-2 w-5 h-5 bg-background border border-border rounded-full flex items-center justify-center shadow hover:bg-primary hover:text-primary-foreground transition-colors"
                           onClick={() => {
@@ -456,9 +504,10 @@ export function MapView() {
                         >
                           <Pencil className="w-2.5 h-2.5" />
                         </button>
+                        {/* Remove from service button */}
                         <button
                           className="absolute -bottom-2 -left-2 w-5 h-5 bg-background border border-border rounded-full flex items-center justify-center shadow hover:bg-destructive hover:text-destructive-foreground transition-colors"
-                          onClick={() => setDeletingTableId(table.tableId)}
+                          onClick={() => setRemovingFromService({ id: table.tableId, number: table.tableNumber })}
                           data-testid={`btn-delete-table-${table.tableId}`}
                         >
                           <Trash2 className="w-2.5 h-2.5" />
@@ -496,7 +545,6 @@ export function MapView() {
                                 </span>
                               )}
                             </div>
-                            {/* Dietary badges */}
                             <TableBadges
                               vegetarianCount={table.vegetarianCount}
                               veganCount={table.veganCount}
@@ -585,10 +633,10 @@ export function MapView() {
 
               {roomTables.length === 0 && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground gap-2">
-                  <p>Nessun tavolo in questa sala.</p>
+                  <p className="text-sm">Nessun tavolo in questa sala per il {service === "pranzo" ? "Pranzo" : "Cena"}.</p>
                   {editorMode && (
                     <Button size="sm" variant="outline" onClick={() => setEditingTable({ number: "1", capacity: 4, shape: "round", room: currentRoom, x: 50, y: 50, notes: "" })}>
-                      <Plus className="w-4 h-4 mr-1" /> Aggiungi primo tavolo
+                      <Plus className="w-4 h-4 mr-1" /> Aggiungi tavolo
                     </Button>
                   )}
                 </div>
@@ -597,6 +645,29 @@ export function MapView() {
           </div>
         )}
       </div>
+
+      {/* "Add existing table to this service" panel — editor mode only */}
+      {editorMode && tablesNotInService.length > 0 && (
+        <div className="mt-3 bg-muted/30 rounded-xl border border-dashed p-3 shrink-0">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+            Tavoli non nel {service === "pranzo" ? "Pranzo" : "Cena"} — clicca per aggiungere
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {tablesNotInService.map(t => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => handleAddToService(t.id)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-dashed border-primary/40 text-primary hover:bg-primary/10 hover:border-primary transition-colors"
+              >
+                <Plus className="w-3 h-3" />
+                Tavolo {t.number}
+                <span className="text-muted-foreground">({t.room})</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Legend */}
       {!editorMode && (
@@ -634,10 +705,11 @@ export function MapView() {
       {editingTable && (
         <TableEditDialog
           data={editingTable}
-          rooms={rooms}
+          rooms={allRooms}
           onSave={handleSaveTable}
           onClose={() => setEditingTable(null)}
           isSaving={createTable.isPending || updateTable.isPending}
+          service={service}
         />
       )}
 
@@ -653,22 +725,25 @@ export function MapView() {
         />
       )}
 
-      {/* Delete confirmation */}
-      <AlertDialog open={deletingTableId !== null} onOpenChange={() => setDeletingTableId(null)}>
+      {/* Remove from service confirmation */}
+      <AlertDialog open={removingFromService !== null} onOpenChange={() => setRemovingFromService(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Elimina tavolo</AlertDialogTitle>
+            <AlertDialogTitle>
+              Rimuovere tavolo {removingFromService?.number} dal {service === "pranzo" ? "Pranzo" : "Cena"}?
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Sei sicuro? Eliminare questo tavolo rimuoverà anche tutte le prenotazioni associate.
+              Il tavolo verrà rimosso solo dalla mappa del {service === "pranzo" ? "Pranzo" : "Cena"}.
+              Rimarrà disponibile nel {service === "pranzo" ? "Cena" : "Pranzo"} e non perderà le prenotazioni esistenti.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annulla</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deletingTableId && handleDeleteTable(deletingTableId)}
+              onClick={() => removingFromService && handleRemoveFromService(removingFromService.id)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Elimina
+              Rimuovi dal {service === "pranzo" ? "Pranzo" : "Cena"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -683,12 +758,14 @@ function TableEditDialog({
   onSave,
   onClose,
   isSaving,
+  service,
 }: {
   data: TableFormData & { id?: number };
   rooms: string[];
   onSave: (d: TableFormData & { id?: number }) => void;
   onClose: () => void;
   isSaving: boolean;
+  service: "pranzo" | "cena";
 }) {
   const [form, setForm] = useState<TableFormData & { id?: number }>(data);
   const [newRoom, setNewRoom] = useState("");
@@ -719,7 +796,9 @@ function TableEditDialog({
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{form.id ? "Modifica Tavolo" : "Aggiungi Tavolo"}</DialogTitle>
+          <DialogTitle>
+            {form.id ? "Modifica Tavolo" : `Aggiungi Tavolo al ${service === "pranzo" ? "Pranzo" : "Cena"}`}
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-4">

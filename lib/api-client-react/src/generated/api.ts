@@ -43,6 +43,7 @@ import type {
   Table,
   TableAvailability,
   TableInput,
+  TableLayoutInput,
   TableUpdate
 } from './api.schemas';
 
@@ -501,6 +502,152 @@ export const useDeleteTable = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteTableMutationOptions(options));
+    }
+
+export const getUpsertTableLayoutUrl = (id: number,
+    service: 'pranzo' | 'cena',) => {
+
+
+
+
+  return `/api/tables/${id}/layout/${service}`
+}
+
+/**
+ * @summary Set or update table position for a specific service layout
+ */
+export const upsertTableLayout = async (id: number,
+    service: 'pranzo' | 'cena',
+    tableLayoutInput: TableLayoutInput, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getUpsertTableLayoutUrl(id,service),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      tableLayoutInput,)
+  }
+);}
+
+
+
+
+export const getUpsertTableLayoutMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertTableLayout>>, TError,{id: number;service: 'pranzo' | 'cena';data: BodyType<TableLayoutInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertTableLayout>>, TError,{id: number;service: 'pranzo' | 'cena';data: BodyType<TableLayoutInput>}, TContext> => {
+
+const mutationKey = ['upsertTableLayout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertTableLayout>>, {id: number;service: 'pranzo' | 'cena';data: BodyType<TableLayoutInput>}> = (props) => {
+          const {id,service,data} = props ?? {};
+
+          return  upsertTableLayout(id,service,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertTableLayoutMutationResult = NonNullable<Awaited<ReturnType<typeof upsertTableLayout>>>
+    export type UpsertTableLayoutMutationBody = BodyType<TableLayoutInput>
+    export type UpsertTableLayoutMutationError = ErrorType<void>
+
+    /**
+ * @summary Set or update table position for a specific service layout
+ */
+export const useUpsertTableLayout = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertTableLayout>>, TError,{id: number;service: 'pranzo' | 'cena';data: BodyType<TableLayoutInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof upsertTableLayout>>,
+        TError,
+        {id: number;service: 'pranzo' | 'cena';data: BodyType<TableLayoutInput>},
+        TContext
+      > => {
+      return useMutation(getUpsertTableLayoutMutationOptions(options));
+    }
+
+export const getRemoveTableFromServiceUrl = (id: number,
+    service: 'pranzo' | 'cena',) => {
+
+
+
+
+  return `/api/tables/${id}/layout/${service}`
+}
+
+/**
+ * @summary Remove a table from a specific service layout
+ */
+export const removeTableFromService = async (id: number,
+    service: 'pranzo' | 'cena', options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getRemoveTableFromServiceUrl(id,service),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getRemoveTableFromServiceMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeTableFromService>>, TError,{id: number;service: 'pranzo' | 'cena'}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeTableFromService>>, TError,{id: number;service: 'pranzo' | 'cena'}, TContext> => {
+
+const mutationKey = ['removeTableFromService'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeTableFromService>>, {id: number;service: 'pranzo' | 'cena'}> = (props) => {
+          const {id,service} = props ?? {};
+
+          return  removeTableFromService(id,service,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveTableFromServiceMutationResult = NonNullable<Awaited<ReturnType<typeof removeTableFromService>>>
+
+    export type RemoveTableFromServiceMutationError = ErrorType<void>
+
+    /**
+ * @summary Remove a table from a specific service layout
+ */
+export const useRemoveTableFromService = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeTableFromService>>, TError,{id: number;service: 'pranzo' | 'cena'}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeTableFromService>>,
+        TError,
+        {id: number;service: 'pranzo' | 'cena'},
+        TContext
+      > => {
+      return useMutation(getRemoveTableFromServiceMutationOptions(options));
     }
 
 export const getGetTablesAvailabilityUrl = (params: GetTablesAvailabilityParams,) => {

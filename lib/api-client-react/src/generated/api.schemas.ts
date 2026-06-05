@@ -35,6 +35,24 @@ export interface Table {
   notes?: string | null;
 }
 
+export interface TableLayoutInput {
+  /** X position (0-100 percentage) */
+  x: number;
+  /** Y position (0-100 percentage) */
+  y: number;
+}
+
+/**
+ * If provided, adds table to this service layout only; otherwise adds to both
+ */
+export type TableInputService = typeof TableInputService[keyof typeof TableInputService];
+
+
+export const TableInputService = {
+  pranzo: 'pranzo',
+  cena: 'cena',
+} as const;
+
 export type TableInputShape = typeof TableInputShape[keyof typeof TableInputShape];
 
 
@@ -47,6 +65,8 @@ export const TableInputShape = {
 export interface TableInput {
   number: string;
   capacity: number;
+  /** If provided, adds table to this service layout only; otherwise adds to both */
+  service?: TableInputService;
   x: number;
   y: number;
   shape: TableInputShape;

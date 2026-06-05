@@ -39,6 +39,7 @@ export const ListTablesResponse = zod.array(ListTablesResponseItem)
 export const CreateTableBody = zod.object({
   "number": zod.string(),
   "capacity": zod.number(),
+  "service": zod.enum(['pranzo', 'cena']).optional().describe('If provided, adds table to this service layout only; otherwise adds to both'),
   "x": zod.number(),
   "y": zod.number(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
@@ -100,6 +101,29 @@ export const UpdateTableResponse = zod.object({
  */
 export const DeleteTableParams = zod.object({
   "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary Set or update table position for a specific service layout
+ */
+export const UpsertTableLayoutParams = zod.object({
+  "id": zod.coerce.number(),
+  "service": zod.enum(['pranzo', 'cena'])
+})
+
+export const UpsertTableLayoutBody = zod.object({
+  "x": zod.number().describe('X position (0-100 percentage)'),
+  "y": zod.number().describe('Y position (0-100 percentage)')
+})
+
+
+/**
+ * @summary Remove a table from a specific service layout
+ */
+export const RemoveTableFromServiceParams = zod.object({
+  "id": zod.coerce.number(),
+  "service": zod.enum(['pranzo', 'cena'])
 })
 
 
