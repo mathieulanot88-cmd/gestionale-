@@ -10,7 +10,7 @@ import type { ReservationWithTableStatus } from './reservationWithTableStatus';
 export interface ReservationWithTable {
   id: number;
   tableId: number;
-  tableNumber: number;
+  tableNumber: string;
   room: string;
   capacity?: number;
   customerName: string;

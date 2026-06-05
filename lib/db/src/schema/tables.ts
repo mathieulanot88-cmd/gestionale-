@@ -8,13 +8,8 @@ export const tablesTable = pgTable("tables", {
   capacity: integer("capacity").notNull(),
   x: real("x").notNull(),
   y: real("y").notNull(),
-  pranzoX: real("pranzo_x"),
-  pranzoY: real("pranzo_y"),
-  cenaX: real("cena_x"),
-  cenaY: real("cena_y"),
   shape: text("shape").notNull().default("round"),
   room: text("room").notNull().default("Sala principale"),
-  services: text("services").notNull().default("both"),
   notes: text("notes"),
 });
 

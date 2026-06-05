@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import { useState, useRef, useCallback, useMemo } from "react";
 import {
   useGetTablesAvailability,
   useListTables,
@@ -44,14 +44,12 @@ import {
 import { ConsumptionDialog } from "@/components/consumption-dialog";
 
 type TableShape = "round" | "square" | "rectangular";
-type TableServices = "both" | "pranzo" | "cena";
 
 interface TableFormData {
   number: string;
   capacity: number;
   shape: TableShape;
   room: string;
-  services: TableServices;
   x: number;
   y: number;
   notes: string;
@@ -133,8 +131,6 @@ export function MapView() {
   const [service, setService] = useState<"pranzo" | "cena">("cena");
   const time = service === "pranzo" ? "13:00" : "20:00";
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
-  // Reset local drag overrides when switching service so service-specific coords load fresh
-  useEffect(() => { setTablePositions({}); }, [service]);
   const [editorMode, setEditorMode] = useState(false);
 
   // Editor state
@@ -217,16 +213,12 @@ export function MapView() {
     if (draggingId === null) return;
     const pos = tablePositions[draggingId];
     if (pos) {
-      // Save position to service-specific fields so layouts don't overwrite each other
-      const serviceData = service === "pranzo"
-        ? { pranzoX: pos.x, pranzoY: pos.y }
-        : { cenaX: pos.x, cenaY: pos.y };
-      updateTable.mutate({ id: draggingId, data: serviceData }, {
+      updateTable.mutate({ id: draggingId, data: { x: pos.x, y: pos.y } }, {
         onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() }),
       });
     }
     setDraggingId(null);
-  }, [draggingId, tablePositions, service, updateTable, queryClient]);
+  }, [draggingId, tablePositions, updateTable, queryClient]);
 
   const handleSaveTable = (data: TableFormData & { id?: number }) => {
     if (data.id) {
@@ -348,7 +340,6 @@ export function MapView() {
                 capacity: 4,
                 shape: "round",
                 room: currentRoom,
-                services: "both",
                 x: 50,
                 y: 50,
                 notes: "",
@@ -373,7 +364,6 @@ export function MapView() {
               capacity: 4,
               shape: "round",
               room: currentRoom,
-              services: "both",
               x: 50,
               y: 50,
               notes: "",
@@ -460,7 +450,7 @@ export function MapView() {
                           className="absolute -top-2 -left-2 w-5 h-5 bg-background border border-border rounded-full flex items-center justify-center shadow hover:bg-primary hover:text-primary-foreground transition-colors"
                           onClick={() => {
                             const t = tables?.find(tbl => tbl.id === table.tableId);
-                            if (t) setEditingTable({ id: t.id, number: t.number, capacity: t.capacity, shape: t.shape as TableShape, room: t.room, services: (t.services ?? "both") as TableServices, x: t.x, y: t.y, notes: t.notes ?? "" });
+                            if (t) setEditingTable({ id: t.id, number: t.number, capacity: t.capacity, shape: t.shape as TableShape, room: t.room, x: t.x, y: t.y, notes: t.notes ?? "" });
                           }}
                           data-testid={`btn-edit-table-${table.tableId}`}
                         >
@@ -597,7 +587,7 @@ export function MapView() {
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground gap-2">
                   <p>Nessun tavolo in questa sala.</p>
                   {editorMode && (
-                    <Button size="sm" variant="outline" onClick={() => setEditingTable({ number: "1", capacity: 4, shape: "round", room: currentRoom, services: "both", x: 50, y: 50, notes: "" })}>
+                    <Button size="sm" variant="outline" onClick={() => setEditingTable({ number: "1", capacity: 4, shape: "round", room: currentRoom, x: 50, y: 50, notes: "" })}>
                       <Plus className="w-4 h-4 mr-1" /> Aggiungi primo tavolo
                     </Button>
                   )}
@@ -754,20 +744,6 @@ function TableEditDialog({
                 data-testid="input-table-capacity"
               />
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Disponibile per</Label>
-            <Select value={form.services} onValueChange={v => setForm(f => ({ ...f, services: v as TableServices }))}>
-              <SelectTrigger data-testid="select-table-services">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="both">Pranzo e Cena</SelectItem>
-                <SelectItem value="pranzo">Solo Pranzo</SelectItem>
-                <SelectItem value="cena">Solo Cena</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
           <div className="space-y-1.5">

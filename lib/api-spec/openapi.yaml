@@ -533,7 +533,7 @@ components:
 
     Table:
       type: object
-      required: [id, number, capacity, x, y, shape, room, services]
+      required: [id, number, capacity, x, y, shape, room]
       properties:
         id:
           type: integer
@@ -549,24 +549,12 @@ components:
         y:
           type: number
           description: Y position on the floor map (0-100 percentage)
-        pranzoX:
-          type: ["number", "null"]
-        pranzoY:
-          type: ["number", "null"]
-        cenaX:
-          type: ["number", "null"]
-        cenaY:
-          type: ["number", "null"]
         shape:
           type: string
           enum: [round, square, rectangular]
         room:
           type: string
           description: Room or area name (e.g. "Sala principale", "Terrazza")
-        services:
-          type: string
-          enum: [both, pranzo, cena]
-          description: Which service this table is available for
         notes:
           type: ["string", "null"]
 
@@ -587,9 +575,6 @@ components:
           enum: [round, square, rectangular]
         room:
           type: string
-        services:
-          type: string
-          enum: [both, pranzo, cena]
         notes:
           type: string
 
@@ -604,28 +589,17 @@ components:
           type: number
         y:
           type: number
-        pranzoX:
-          type: ["number", "null"]
-        pranzoY:
-          type: ["number", "null"]
-        cenaX:
-          type: ["number", "null"]
-        cenaY:
-          type: ["number", "null"]
         shape:
           type: string
           enum: [round, square, rectangular]
         room:
           type: string
-        services:
-          type: string
-          enum: [both, pranzo, cena]
         notes:
           type: string
 
     TableAvailability:
       type: object
-      required: [tableId, tableNumber, capacity, room, shape, x, y, available, services]
+      required: [tableId, tableNumber, capacity, room, shape, x, y, available]
       properties:
         tableId:
           type: integer
@@ -642,9 +616,6 @@ components:
           type: number
         y:
           type: number
-        services:
-          type: string
-          enum: [both, pranzo, cena]
         available:
           type: boolean
         reservationId:
@@ -790,7 +761,7 @@ components:
         tableId:
           type: integer
         tableNumber:
-          type: integer
+          type: string
         room:
           type: string
         capacity:

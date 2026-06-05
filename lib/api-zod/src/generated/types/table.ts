@@ -5,7 +5,6 @@
  * API specification for restaurant reservation management
  * OpenAPI spec version: 0.1.0
  */
-import type { TableServices } from './tableServices';
 import type { TableShape } from './tableShape';
 
 export interface Table {
@@ -18,19 +17,9 @@ export interface Table {
   x: number;
   /** Y position on the floor map (0-100 percentage) */
   y: number;
-  /** @nullable */
-  pranzoX?: number | null;
-  /** @nullable */
-  pranzoY?: number | null;
-  /** @nullable */
-  cenaX?: number | null;
-  /** @nullable */
-  cenaY?: number | null;
   shape: TableShape;
   /** Room or area name (e.g. "Sala principale", "Terrazza") */
   room: string;
-  /** Which service this table is available for */
-  services: TableServices;
   /** @nullable */
   notes?: string | null;
 }

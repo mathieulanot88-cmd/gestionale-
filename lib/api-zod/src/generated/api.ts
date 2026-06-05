@@ -26,13 +26,8 @@ export const ListTablesResponseItem = zod.object({
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
-  "pranzoX": zod.number().nullish(),
-  "pranzoY": zod.number().nullish(),
-  "cenaX": zod.number().nullish(),
-  "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
-  "services": zod.enum(['both', 'pranzo', 'cena']).describe('Which service this table is available for'),
   "notes": zod.string().nullish()
 })
 export const ListTablesResponse = zod.array(ListTablesResponseItem)
@@ -48,7 +43,6 @@ export const CreateTableBody = zod.object({
   "y": zod.number(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string(),
-  "services": zod.enum(['both', 'pranzo', 'cena']).optional(),
   "notes": zod.string().optional()
 })
 
@@ -66,13 +60,8 @@ export const GetTableResponse = zod.object({
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
-  "pranzoX": zod.number().nullish(),
-  "pranzoY": zod.number().nullish(),
-  "cenaX": zod.number().nullish(),
-  "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
-  "services": zod.enum(['both', 'pranzo', 'cena']).describe('Which service this table is available for'),
   "notes": zod.string().nullish()
 })
 
@@ -89,13 +78,8 @@ export const UpdateTableBody = zod.object({
   "capacity": zod.number().optional(),
   "x": zod.number().optional(),
   "y": zod.number().optional(),
-  "pranzoX": zod.number().nullish(),
-  "pranzoY": zod.number().nullish(),
-  "cenaX": zod.number().nullish(),
-  "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']).optional(),
   "room": zod.string().optional(),
-  "services": zod.enum(['both', 'pranzo', 'cena']).optional(),
   "notes": zod.string().optional()
 })
 
@@ -105,13 +89,8 @@ export const UpdateTableResponse = zod.object({
   "capacity": zod.number().describe('Max guests'),
   "x": zod.number().describe('X position on the floor map (0-100 percentage)'),
   "y": zod.number().describe('Y position on the floor map (0-100 percentage)'),
-  "pranzoX": zod.number().nullish(),
-  "pranzoY": zod.number().nullish(),
-  "cenaX": zod.number().nullish(),
-  "cenaY": zod.number().nullish(),
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "room": zod.string().describe('Room or area name (e.g. \"Sala principale\", \"Terrazza\")'),
-  "services": zod.enum(['both', 'pranzo', 'cena']).describe('Which service this table is available for'),
   "notes": zod.string().nullish()
 })
 
@@ -140,7 +119,6 @@ export const GetTablesAvailabilityResponseItem = zod.object({
   "shape": zod.enum(['round', 'square', 'rectangular']),
   "x": zod.number(),
   "y": zod.number(),
-  "services": zod.enum(['both', 'pranzo', 'cena']),
   "available": zod.boolean(),
   "reservationId": zod.number().nullish(),
   "customerName": zod.string().nullish(),
@@ -214,7 +192,7 @@ export const GetTodayReservationsQueryParams = zod.object({
 export const GetTodayReservationsResponseItem = zod.object({
   "id": zod.number(),
   "tableId": zod.number(),
-  "tableNumber": zod.number(),
+  "tableNumber": zod.string(),
   "room": zod.string(),
   "capacity": zod.number().optional(),
   "customerName": zod.string(),
@@ -486,7 +464,7 @@ export const GetDashboardSummaryResponse = zod.object({
   "upcomingReservations": zod.array(zod.object({
   "id": zod.number(),
   "tableId": zod.number(),
-  "tableNumber": zod.number(),
+  "tableNumber": zod.string(),
   "room": zod.string(),
   "capacity": zod.number().optional(),
   "customerName": zod.string(),
