@@ -29,7 +29,7 @@ router.get("/menu-items", async (req, res): Promise<void> => {
     rows = rows.filter((r) => r.active);
   }
 
-  res.json(GetMenuItemsResponse.parse(rows));
+  res.json(GetMenuItemsResponse.parse(rows.map(serializeItem)));
 });
 
 router.post("/menu-items", async (req, res): Promise<void> => {
