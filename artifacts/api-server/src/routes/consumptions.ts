@@ -17,6 +17,13 @@ import {
 
 const router: IRouter = Router();
 
+function serializeItem(item: Record<string, unknown>) {
+  return {
+    ...item,
+    createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : item.createdAt,
+  };
+}
+
 router.get("/consumptions/stats", async (req, res): Promise<void> => {
   const query = GetConsumptionStatsQueryParams.safeParse(req.query);
   if (!query.success) { res.status(400).json({ error: query.error.message }); return; }
@@ -63,7 +70,7 @@ router.get("/tables/:tableId/consumptions", async (req, res): Promise<void> => {
     )
     .orderBy(consumptionItemsTable.createdAt);
 
-  res.json(GetConsumptionsResponse.parse(items));
+  res.json(GetConsumptionsResponse.parse(items.map(serializeItem)));
 });
 
 router.post("/tables/:tableId/consumptions", async (req, res): Promise<void> => {
@@ -79,7 +86,7 @@ router.post("/tables/:tableId/consumptions", async (req, res): Promise<void> => 
     .values({ ...parsed.data, tableId: params.data.tableId })
     .returning();
 
-  res.status(201).json(UpdateConsumptionItemResponse.parse(item));
+  res.status(201).json(UpdateConsumptionItemResponse.parse(serializeItem(item)));
 });
 
 router.patch("/consumptions/:id", async (req, res): Promise<void> => {
@@ -97,7 +104,7 @@ router.patch("/consumptions/:id", async (req, res): Promise<void> => {
     .returning();
 
   if (!item) { res.status(404).json({ error: "Item not found" }); return; }
-  res.json(UpdateConsumptionItemResponse.parse(item));
+  res.json(UpdateConsumptionItemResponse.parse(serializeItem(item)));
 });
 
 router.delete("/consumptions/:id", async (req, res): Promise<void> => {
