@@ -135,11 +135,16 @@ export function MapView() {
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
   const [editorMode, setEditorMode] = useState(false);
 
-  // Editor state
+  // Drag state
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [tablePositions, setTablePositions] = useState<Record<number, { x: number; y: number }>>({});
   const mapRef = useRef<HTMLDivElement>(null);
+  const dragStartClientRef = useRef<{ x: number; y: number } | null>(null);
+  const didDragRef = useRef(false);
+
+  // Controlled popover
+  const [openPopoverId, setOpenPopoverId] = useState<number | null>(null);
 
   // Dialog state
   const [editingTable, setEditingTable] = useState<(TableFormData & { id?: number }) | null>(null);
@@ -214,39 +219,71 @@ export function MapView() {
     queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() });
   };
 
-  // Drag handlers
-  const handleMouseDown = useCallback((e: React.MouseEvent, tableId: number, tableX: number, tableY: number) => {
-    if (!editorMode) return;
-    e.preventDefault();
+  // ── Shared drag logic (mouse + touch) ──────────────────────────────────────
+  const startDrag = useCallback((clientX: number, clientY: number, tableId: number, tableX: number, tableY: number) => {
     const rect = mapRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+    dragStartClientRef.current = { x: clientX, y: clientY };
+    didDragRef.current = false;
+    const xPct = ((clientX - rect.left) / rect.width) * 100;
+    const yPct = ((clientY - rect.top) / rect.height) * 100;
     setDraggingId(tableId);
     setDragOffset({ x: xPct - tableX, y: yPct - tableY });
-  }, [editorMode]);
+  }, []);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!editorMode || draggingId === null) return;
+  const moveDrag = useCallback((clientX: number, clientY: number) => {
+    if (draggingId === null) return;
     const rect = mapRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const xPct = Math.min(95, Math.max(5, ((e.clientX - rect.left) / rect.width) * 100 - dragOffset.x));
-    const yPct = Math.min(95, Math.max(5, ((e.clientY - rect.top) / rect.height) * 100 - dragOffset.y));
+    if (dragStartClientRef.current && !didDragRef.current) {
+      const dx = clientX - dragStartClientRef.current.x;
+      const dy = clientY - dragStartClientRef.current.y;
+      if (Math.sqrt(dx * dx + dy * dy) > 8) didDragRef.current = true;
+    }
+    if (!didDragRef.current) return;
+    const xPct = Math.min(95, Math.max(5, ((clientX - rect.left) / rect.width) * 100 - dragOffset.x));
+    const yPct = Math.min(95, Math.max(5, ((clientY - rect.top) / rect.height) * 100 - dragOffset.y));
     setTablePositions(prev => ({ ...prev, [draggingId]: { x: xPct, y: yPct } }));
-  }, [editorMode, draggingId, dragOffset]);
+  }, [draggingId, dragOffset]);
 
-  const handleMouseUp = useCallback(() => {
+  const endDrag = useCallback((openPopoverOnTap = false) => {
     if (draggingId === null) return;
-    const pos = tablePositions[draggingId];
-    if (pos) {
-      // Save position for CURRENT SERVICE ONLY
+    const savedId = draggingId;
+    const pos = tablePositions[savedId];
+    if (didDragRef.current && pos) {
       upsertLayout.mutate(
-        { id: draggingId, service, data: { x: pos.x, y: pos.y } },
+        { id: savedId, service, data: { x: pos.x, y: pos.y } },
         { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetTablesAvailabilityQueryKey() }) }
       );
+    } else if (!didDragRef.current && openPopoverOnTap) {
+      setOpenPopoverId(savedId);
     }
     setDraggingId(null);
   }, [draggingId, tablePositions, service, upsertLayout, queryClient]);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent, tableId: number, tableX: number, tableY: number) => {
+    e.preventDefault();
+    startDrag(e.clientX, e.clientY, tableId, tableX, tableY);
+  }, [startDrag]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    moveDrag(e.clientX, e.clientY);
+  }, [moveDrag]);
+
+  const handleMouseUp = useCallback(() => {
+    endDrag(true);
+  }, [endDrag]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (draggingId === null) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    moveDrag(touch.clientX, touch.clientY);
+  }, [draggingId, moveDrag]);
+
+  const handleTouchEnd = useCallback(() => {
+    endDrag(true);
+  }, [endDrag]);
 
   const handleSaveTable = (data: TableFormData & { id?: number }) => {
     if (data.id) {
@@ -445,6 +482,9 @@ export function MapView() {
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
           >
             {editorMode && (
               <div className="absolute top-3 left-3 text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded-full flex items-center gap-1 z-10">
@@ -470,7 +510,7 @@ export function MapView() {
                       width: w,
                       height: h,
                       zIndex: isDragging ? 50 : 1,
-                      cursor: editorMode ? "grab" : "pointer",
+                      cursor: isDragging ? "grabbing" : "grab",
                     }}
                     data-testid={`table-${table.tableId}`}
                   >
@@ -478,6 +518,7 @@ export function MapView() {
                       <div className="relative w-full h-full">
                         <div
                           onMouseDown={(e) => handleMouseDown(e, table.tableId, table.x, table.y)}
+                          onTouchStart={(e) => { const t = e.touches[0]; startDrag(t.clientX, t.clientY, table.tableId, table.x, table.y); }}
                           className={cn(
                             "w-full h-full flex flex-col items-center justify-center transition-all select-none",
                             table.shape === "round" ? "rounded-full" : "rounded-md",
@@ -514,15 +555,28 @@ export function MapView() {
                         </button>
                       </div>
                     ) : (
-                      <Popover>
+                      <Popover
+                        open={openPopoverId === table.tableId}
+                        onOpenChange={(o) => setOpenPopoverId(o ? table.tableId : null)}
+                      >
                         <PopoverTrigger asChild>
-                          <button className="relative w-full h-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-inherit group">
+                          <button
+                            className="relative w-full h-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-inherit group"
+                            onMouseDown={(e) => handleMouseDown(e, table.tableId, table.x, table.y)}
+                            onTouchStart={(e) => { const t = e.touches[0]; startDrag(t.clientX, t.clientY, table.tableId, table.x, table.y); }}
+                            onClick={(e) => { if (didDragRef.current) { e.preventDefault(); e.stopPropagation(); } }}
+                          >
                             <div
                               className={cn(
-                                "w-full h-full flex flex-col items-center justify-center transition-all hover:scale-105 hover:shadow-lg",
+                                "w-full h-full flex flex-col items-center justify-center transition-all select-none",
                                 table.shape === "round" ? "rounded-full" : "rounded-md",
+                                isDragging
+                                  ? "shadow-2xl scale-110"
+                                  : isAvailable
+                                  ? "hover:scale-105 hover:shadow-lg hover:bg-secondary/80"
+                                  : "hover:scale-105 hover:shadow-lg",
                                 isAvailable
-                                  ? "bg-secondary text-secondary-foreground border-2 border-border shadow-sm hover:bg-secondary/80"
+                                  ? "bg-secondary text-secondary-foreground border-2 border-border shadow-sm"
                                   : "bg-primary text-primary-foreground border-2 border-primary shadow-md",
                               )}
                             >
