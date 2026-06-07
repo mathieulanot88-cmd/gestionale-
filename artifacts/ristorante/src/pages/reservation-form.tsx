@@ -255,10 +255,10 @@ export function ReservationForm() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-serif font-bold text-foreground">
+            <h1 className="text-2xl md:text-3xl font-serif font-bold text-foreground">
               {isEditing ? "Modifica Prenotazione" : "Nuova Prenotazione"}
             </h1>
-            <p className="text-muted-foreground">Compila i dettagli della prenotazione.</p>
+            <p className="text-sm md:text-base text-muted-foreground">Compila i dettagli della prenotazione.</p>
           </div>
         </div>
         {isEditing && (

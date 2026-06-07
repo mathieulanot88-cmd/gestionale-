@@ -23,7 +23,7 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="h-screen bg-background flex flex-col md:flex-row overflow-hidden">
 
-      {/* ── Mobile top bar ── */}
+      {/* ── Mobile top bar (logo only) ── */}
       <header className="md:hidden flex items-center justify-between px-4 h-14 border-b bg-sidebar shrink-0">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-7 h-7 bg-primary rounded flex items-center justify-center text-primary-foreground font-serif font-bold text-lg">
@@ -31,33 +31,12 @@ export function Layout({ children }: LayoutProps) {
           </div>
           <span className="font-serif text-lg font-bold tracking-tight text-sidebar-foreground">Tavola</span>
         </Link>
-
-        <nav className="flex items-center gap-1">
-          {navItems.map((item) => {
-            const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
-            return (
-              <Link key={item.href} href={item.href}>
-                <div
-                  className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-sidebar-foreground hover:bg-sidebar-accent"
-                  )}
-                  data-testid={`nav-${item.label.toLowerCase()}`}
-                >
-                  <item.icon className="w-4 h-4" />
-                  <span className="hidden sm:inline">{item.label}</span>
-                </div>
-              </Link>
-            );
-          })}
-          <Link href="/prenotazioni/nuova">
-            <Button size="sm" className="ml-1 h-8 px-2" data-testid="btn-new-reservation-sidebar">
-              <Plus className="w-4 h-4" />
-            </Button>
-          </Link>
-        </nav>
+        <Link href="/prenotazioni/nuova">
+          <Button size="sm" className="h-9 px-3 gap-1.5" data-testid="btn-new-reservation-sidebar">
+            <Plus className="w-4 h-4" />
+            <span className="text-xs">Nuova</span>
+          </Button>
+        </Link>
       </header>
 
       {/* ── Desktop sidebar ── */}
@@ -105,10 +84,34 @@ export function Layout({ children }: LayoutProps) {
 
       {/* ── Main content ── */}
       <main className="flex-1 overflow-auto">
-        <div className="p-4 md:p-8 min-h-full">
+        {/* Bottom nav padding spacer on mobile */}
+        <div className="p-4 pb-24 md:p-8 md:pb-8 min-h-full">
           {children}
         </div>
       </main>
+
+      {/* ── Mobile bottom navigation bar ── */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-sidebar border-t border-border flex items-stretch h-16 safe-area-pb">
+        {navItems.map((item) => {
+          const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+          return (
+            <Link key={item.href} href={item.href} className="flex-1">
+              <div
+                className={cn(
+                  "flex flex-col items-center justify-center h-full gap-0.5 transition-colors",
+                  isActive
+                    ? "text-primary"
+                    : "text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                )}
+                data-testid={`nav-${item.label.toLowerCase()}`}
+              >
+                <item.icon className={cn("w-5 h-5", isActive && "stroke-[2.5]")} />
+                <span className="text-[10px] font-medium leading-none">{item.label}</span>
+              </div>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

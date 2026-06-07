@@ -301,8 +301,8 @@ export function MapView() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 shrink-0">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-foreground tracking-tight">Mappa Sala</h1>
-          <p className="text-muted-foreground">Situazione tavoli per servizio</p>
+          <h1 className="text-2xl md:text-3xl font-serif font-bold text-foreground tracking-tight">Mappa Sala</h1>
+          <p className="text-sm md:text-base text-muted-foreground">Situazione tavoli per servizio</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-2 bg-card p-2 rounded-lg border shadow-sm">
@@ -426,7 +426,7 @@ export function MapView() {
       )}
 
       {/* Floor map */}
-      <div className="flex-1 bg-card rounded-xl border shadow-inner overflow-hidden relative min-h-[420px]">
+      <div className="flex-1 bg-card rounded-xl border shadow-inner overflow-hidden relative min-h-[280px] md:min-h-[420px]">
         {availLoading ? (
           <div className="absolute inset-0 flex items-center justify-center">
             <RefreshCw className="w-8 h-8 animate-spin text-primary" />

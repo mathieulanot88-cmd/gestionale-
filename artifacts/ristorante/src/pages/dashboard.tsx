@@ -40,7 +40,7 @@ export function Dashboard() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-10 w-64" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-xl" />)}
         </div>
         <Skeleton className="h-96 w-full rounded-xl" />
@@ -61,8 +61,8 @@ export function Dashboard() {
       {/* Header with date navigation */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-foreground tracking-tight capitalize">{headingLabel}</h1>
-          <p className="text-muted-foreground">{format(date, "EEEE, d MMMM yyyy", { locale: it })}</p>
+          <h1 className="text-2xl md:text-3xl font-serif font-bold text-foreground tracking-tight capitalize">{headingLabel}</h1>
+          <p className="text-sm md:text-base text-muted-foreground">{format(date, "EEEE, d MMMM yyyy", { locale: it })}</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -138,42 +138,42 @@ export function Dashboard() {
       </div>
 
       {/* Stats cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <Card>
-          <CardContent className="p-6 flex flex-col gap-2">
+          <CardContent className="p-4 md:p-6 flex flex-col gap-2">
             <div className="flex justify-between items-center text-muted-foreground">
-              <span className="text-sm font-medium">Tavoli Disponibili</span>
+              <span className="text-xs md:text-sm font-medium">Tavoli Disponibili</span>
               <LayoutGrid className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-bold text-foreground">
+            <div className="text-2xl md:text-3xl font-bold text-foreground">
               {summary.availableTablesCount}
-              <span className="text-muted-foreground text-xl font-normal"> / {summary.totalTablesCount}</span>
+              <span className="text-muted-foreground text-lg md:text-xl font-normal"> / {summary.totalTablesCount}</span>
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-6 flex flex-col gap-2">
+          <CardContent className="p-4 md:p-6 flex flex-col gap-2">
             <div className="flex justify-between items-center text-muted-foreground">
-              <span className="text-sm font-medium">{reservationLabel}</span>
+              <span className="text-xs md:text-sm font-medium">{reservationLabel}</span>
               <CheckCircle2 className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-bold text-foreground">{summary.reservationsTodayCount}</div>
+            <div className="text-2xl md:text-3xl font-bold text-foreground">{summary.reservationsTodayCount}</div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-6 flex flex-col gap-2">
+          <CardContent className="p-4 md:p-6 flex flex-col gap-2">
             <div className="flex justify-between items-center text-muted-foreground">
-              <span className="text-sm font-medium">{coversLabel}</span>
+              <span className="text-xs md:text-sm font-medium">{coversLabel}</span>
               <Users className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-bold text-foreground">{summary.coversTodayCount}</div>
+            <div className="text-2xl md:text-3xl font-bold text-foreground">{summary.coversTodayCount}</div>
           </CardContent>
         </Card>
 
-        <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="p-6 flex flex-col justify-center h-full">
+        <Card className="col-span-2 lg:col-span-1 bg-primary/5 border-primary/20">
+          <CardContent className="p-4 md:p-6 flex flex-col justify-center h-full">
             <div className="flex gap-4 items-center justify-between">
               <div className="flex flex-col">
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">In Attesa</span>

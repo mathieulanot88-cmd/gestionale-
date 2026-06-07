@@ -202,8 +202,8 @@ export function Listino() {
                 </span>
                 <span className="text-xs text-muted-foreground">{catItems.length} voci</span>
               </div>
-              <div className="rounded-xl border overflow-hidden">
-                <table className="w-full text-sm">
+              <div className="rounded-xl border overflow-x-auto">
+                <table className="w-full text-sm min-w-[400px]">
                   <thead>
                     <tr className="bg-muted/40 border-b">
                       <th className="text-left px-4 py-2 font-medium text-muted-foreground">Nome</th>
@@ -240,7 +240,7 @@ export function Listino() {
                           </button>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-1 justify-end opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                             <button
                               type="button"
                               onClick={() => openEdit(item)}
