@@ -5,8 +5,13 @@ import {
   useUpdateMenuItem,
   useDeleteMenuItem,
   getGetMenuItemsQueryKey,
+  useListMenuCategories,
+  useCreateMenuCategory,
+  useUpdateMenuCategory,
+  useDeleteMenuCategory,
+  getListMenuCategoriesQueryKey,
 } from "@workspace/api-client-react";
-import type { MenuItem } from "@workspace/api-client-react";
+import type { MenuItem, MenuCategory } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,23 +40,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, Loader2, BookOpen, ToggleLeft, ToggleRight } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, BookOpen, ToggleLeft, ToggleRight, Tags } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const CATEGORIES = [
-  "Acqua & Bibite",
-  "Vini",
-  "Birre",
-  "Caffè & Digestivi",
-  "Antipasti",
-  "Primi",
-  "Secondi",
-  "Dolci",
-  "Cibo",
-  "Altro",
-];
 
 const CATEGORY_COLORS: Record<string, string> = {
   "Acqua & Bibite": "bg-sky-100 text-sky-800",
@@ -73,18 +64,23 @@ interface FormState {
   active: boolean;
 }
 
-const emptyForm = (): FormState => ({ name: "", category: "Altro", price: "", active: true });
+const emptyForm = (defaultCat = "Altro"): FormState => ({ name: "", category: defaultCat, price: "", active: true });
 
 export function Listino() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const qk = getGetMenuItemsQueryKey();
+  const itemsQK = getGetMenuItemsQueryKey();
+  const catsQK = getListMenuCategoriesQueryKey();
 
-  const { data: items = [], isLoading } = useGetMenuItems();
+  const { data: items = [], isLoading: itemsLoading } = useGetMenuItems();
+  const { data: categories = [], isLoading: catsLoading } = useListMenuCategories();
 
   const createMutation = useCreateMenuItem();
   const updateMutation = useUpdateMenuItem();
   const deleteMutation = useDeleteMenuItem();
+  const createCatMutation = useCreateMenuCategory();
+  const updateCatMutation = useUpdateMenuCategory();
+  const deleteCatMutation = useDeleteMenuCategory();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<MenuItem | null>(null);
@@ -92,11 +88,24 @@ export function Listino() {
   const [deleteTarget, setDeleteTarget] = useState<MenuItem | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: qk });
+  const [catDialogOpen, setCatDialogOpen] = useState(false);
+  const [editingCat, setEditingCat] = useState<MenuCategory | null>(null);
+  const [catName, setCatName] = useState("");
+  const [catSaving, setCatSaving] = useState(false);
+  const [deleteCatTarget, setDeleteCatTarget] = useState<MenuCategory | null>(null);
+
+  const isLoading = itemsLoading || catsLoading;
+
+  const invalidateItems = () => queryClient.invalidateQueries({ queryKey: itemsQK });
+  const invalidateCats = () => queryClient.invalidateQueries({ queryKey: catsQK });
+  const invalidateAll = () => { invalidateItems(); invalidateCats(); };
+
+  const categoryNames = categories.map(c => c.name);
+  const firstCat = categoryNames[0] ?? "Altro";
 
   const openAdd = () => {
     setEditing(null);
-    setForm(emptyForm());
+    setForm(emptyForm(firstCat));
     setDialogOpen(true);
   };
 
@@ -116,7 +125,7 @@ export function Listino() {
       updateMutation.mutate(
         { id: editing.id, data: { name: form.name.trim(), category: form.category, price, active: form.active } },
         {
-          onSuccess: () => { invalidate(); setDialogOpen(false); setSaving(false); },
+          onSuccess: () => { invalidateItems(); setDialogOpen(false); setSaving(false); },
           onError: () => { toast({ variant: "destructive", title: "Errore salvataggio" }); setSaving(false); },
         }
       );
@@ -124,7 +133,7 @@ export function Listino() {
       createMutation.mutate(
         { data: { name: form.name.trim(), category: form.category, price, active: form.active } },
         {
-          onSuccess: () => { invalidate(); setDialogOpen(false); setSaving(false); },
+          onSuccess: () => { invalidateItems(); setDialogOpen(false); setSaving(false); },
           onError: () => { toast({ variant: "destructive", title: "Errore creazione" }); setSaving(false); },
         }
       );
@@ -134,7 +143,7 @@ export function Listino() {
   const handleToggleActive = (item: MenuItem) => {
     updateMutation.mutate(
       { id: item.id, data: { active: !item.active } },
-      { onSuccess: invalidate }
+      { onSuccess: invalidateItems }
     );
   };
 
@@ -143,18 +152,66 @@ export function Listino() {
     deleteMutation.mutate(
       { id: deleteTarget.id },
       {
-        onSuccess: () => { invalidate(); setDeleteTarget(null); },
+        onSuccess: () => { invalidateItems(); setDeleteTarget(null); },
         onError: () => toast({ variant: "destructive", title: "Errore eliminazione" }),
       }
     );
   };
 
-  const grouped = CATEGORIES.reduce<Record<string, MenuItem[]>>((acc, cat) => {
+  const openAddCat = () => {
+    setEditingCat(null);
+    setCatName("");
+    setCatDialogOpen(true);
+  };
+
+  const openEditCat = (cat: MenuCategory) => {
+    setEditingCat(cat);
+    setCatName(cat.name);
+    setCatDialogOpen(true);
+  };
+
+  const handleSaveCat = () => {
+    const trimmed = catName.trim();
+    if (!trimmed) { toast({ variant: "destructive", title: "Inserisci un nome per la categoria" }); return; }
+
+    setCatSaving(true);
+    if (editingCat) {
+      updateCatMutation.mutate(
+        { id: editingCat.id, data: { name: trimmed } },
+        {
+          onSuccess: () => { invalidateAll(); setCatDialogOpen(false); setCatSaving(false); },
+          onError: () => { toast({ variant: "destructive", title: "Errore rinomina categoria" }); setCatSaving(false); },
+        }
+      );
+    } else {
+      createCatMutation.mutate(
+        { data: { name: trimmed } },
+        {
+          onSuccess: () => { invalidateCats(); setCatDialogOpen(false); setCatSaving(false); },
+          onError: () => { toast({ variant: "destructive", title: "Categoria già esistente o errore" }); setCatSaving(false); },
+        }
+      );
+    }
+  };
+
+  const handleDeleteCat = () => {
+    if (!deleteCatTarget) return;
+    deleteCatMutation.mutate(
+      { id: deleteCatTarget.id },
+      {
+        onSuccess: () => { invalidateAll(); setDeleteCatTarget(null); },
+        onError: () => toast({ variant: "destructive", title: "Errore eliminazione categoria" }),
+      }
+    );
+  };
+
+  const grouped = categoryNames.reduce<Record<string, MenuItem[]>>((acc, cat) => {
     const catItems = items.filter(i => i.category === cat);
     if (catItems.length > 0) acc[cat] = catItems;
     return acc;
   }, {});
-  const otherCats = [...new Set(items.map(i => i.category))].filter(c => !CATEGORIES.includes(c));
+  const knownCats = new Set(categoryNames);
+  const otherCats = [...new Set(items.map(i => i.category))].filter(c => !knownCats.has(c));
   for (const cat of otherCats) {
     grouped[cat] = items.filter(i => i.category === cat);
   }
@@ -173,10 +230,16 @@ export function Listino() {
             {items.length} voci &middot; {totalActive} attive
           </p>
         </div>
-        <Button onClick={openAdd} className="gap-2">
-          <Plus className="w-4 h-4" />
-          Aggiungi voce
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={openAddCat} className="gap-2">
+            <Tags className="w-4 h-4" />
+            Categorie
+          </Button>
+          <Button onClick={openAdd} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Aggiungi voce
+          </Button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -269,7 +332,7 @@ export function Listino() {
         </div>
       )}
 
-      {/* Add / Edit dialog */}
+      {/* Add / Edit menu item dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -293,7 +356,7 @@ export function Listino() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORIES.map(c => (
+                  {categoryNames.map(c => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
                 </SelectContent>
@@ -326,7 +389,7 @@ export function Listino() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete confirm */}
+      {/* Delete menu item confirm */}
       <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -342,6 +405,105 @@ export function Listino() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Elimina
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Category management dialog */}
+      <Dialog open={catDialogOpen} onOpenChange={open => { setCatDialogOpen(open); if (!open) { setEditingCat(null); setCatName(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Tags className="w-5 h-5" />
+              Gestione categorie
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {categories.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">Nessuna categoria.</p>
+              ) : (
+                categories.map(cat => (
+                  <div key={cat.id} className="flex items-center justify-between rounded-lg border px-3 py-2 bg-muted/20">
+                    <span className="text-sm font-medium">{cat.name}</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditCat(cat)}
+                        className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={cat.name === "Altro" ? "Categoria riservata" : "Rinomina"}
+                        disabled={cat.name === "Altro"}
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteCatTarget(cat)}
+                        className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-destructive/10 hover:text-destructive transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={cat.name === "Altro" ? "Categoria riservata" : "Elimina"}
+                        disabled={cat.name === "Altro"}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="border-t pt-4 space-y-2">
+              <Label htmlFor="cat-name">
+                {editingCat ? `Rinomina "${editingCat.name}"` : "Nuova categoria"}
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="cat-name"
+                  placeholder="Nome categoria"
+                  value={catName}
+                  onChange={e => setCatName(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") handleSaveCat(); }}
+                />
+                <Button onClick={handleSaveCat} disabled={catSaving} className="shrink-0">
+                  {catSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : editingCat ? "Rinomina" : <><Plus className="w-4 h-4 mr-1" />Aggiungi</>}
+                </Button>
+              </div>
+              {editingCat && (
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground underline"
+                  onClick={() => { setEditingCat(null); setCatName(""); }}
+                >
+                  Annulla rinomina
+                </button>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCatDialogOpen(false)}>Chiudi</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete category confirm */}
+      <AlertDialog open={!!deleteCatTarget} onOpenChange={open => { if (!open) setDeleteCatTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Eliminare la categoria "{deleteCatTarget?.name}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tutti gli articoli in questa categoria verranno spostati automaticamente in "Altro".
+              Questa azione non può essere annullata.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteCat}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Elimina categoria
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

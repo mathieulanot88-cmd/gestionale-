@@ -370,6 +370,22 @@ export interface ConsumptionItemUpdate {
   notes?: string;
 }
 
+export interface MenuCategory {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
+export interface MenuCategoryInput {
+  /** @minLength 1 */
+  name: string;
+}
+
+export interface MenuCategoryUpdate {
+  /** @minLength 1 */
+  name: string;
+}
+
 export type DashboardSummaryStatusBreakdown = {
   confirmed: number;
   pending: number;

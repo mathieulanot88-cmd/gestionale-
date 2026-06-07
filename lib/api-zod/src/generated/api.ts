@@ -473,6 +473,57 @@ export const DeleteMenuItemParams = zod.object({
 
 
 /**
+ * @summary List all menu categories
+ */
+export const ListMenuCategoriesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListMenuCategoriesResponse = zod.array(ListMenuCategoriesResponseItem)
+
+
+/**
+ * @summary Create a new menu category
+ */
+
+
+
+export const CreateMenuCategoryBody = zod.object({
+  "name": zod.string().min(1)
+})
+
+
+/**
+ * @summary Rename a menu category (also updates all menu items using that name)
+ */
+export const UpdateMenuCategoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const UpdateMenuCategoryBody = zod.object({
+  "name": zod.string().min(1)
+})
+
+export const UpdateMenuCategoryResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a category and move its items to "Altro"
+ */
+export const DeleteMenuCategoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
  * @summary Get dashboard summary statistics
  */
 export const GetDashboardSummaryQueryParams = zod.object({

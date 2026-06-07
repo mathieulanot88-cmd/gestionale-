@@ -33,6 +33,9 @@ import type {
   GetTodayReservationsParams,
   HealthStatus,
   ListReservationsParams,
+  MenuCategory,
+  MenuCategoryInput,
+  MenuCategoryUpdate,
   MenuItem,
   MenuItemInput,
   MenuItemUpdate,
@@ -1874,6 +1877,296 @@ export const useDeleteMenuItem = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteMenuItemMutationOptions(options));
+    }
+
+export const getListMenuCategoriesUrl = () => {
+
+
+
+
+  return `/api/menu-categories`
+}
+
+/**
+ * @summary List all menu categories
+ */
+export const listMenuCategories = async ( options?: RequestInit): Promise<MenuCategory[]> => {
+
+  return customFetch<MenuCategory[]>(getListMenuCategoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMenuCategoriesQueryKey = () => {
+    return [
+    `/api/menu-categories`
+    ] as const;
+    }
+
+
+export const getListMenuCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof listMenuCategories>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMenuCategories>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMenuCategoriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMenuCategories>>> = ({ signal }) => listMenuCategories({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMenuCategories>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMenuCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listMenuCategories>>>
+export type ListMenuCategoriesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all menu categories
+ */
+
+export function useListMenuCategories<TData = Awaited<ReturnType<typeof listMenuCategories>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMenuCategories>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMenuCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateMenuCategoryUrl = () => {
+
+
+
+
+  return `/api/menu-categories`
+}
+
+/**
+ * @summary Create a new menu category
+ */
+export const createMenuCategory = async (menuCategoryInput: MenuCategoryInput, options?: RequestInit): Promise<MenuCategory> => {
+
+  return customFetch<MenuCategory>(getCreateMenuCategoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      menuCategoryInput,)
+  }
+);}
+
+
+
+
+export const getCreateMenuCategoryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMenuCategory>>, TError,{data: BodyType<MenuCategoryInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMenuCategory>>, TError,{data: BodyType<MenuCategoryInput>}, TContext> => {
+
+const mutationKey = ['createMenuCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMenuCategory>>, {data: BodyType<MenuCategoryInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMenuCategory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMenuCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof createMenuCategory>>>
+    export type CreateMenuCategoryMutationBody = BodyType<MenuCategoryInput>
+    export type CreateMenuCategoryMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a new menu category
+ */
+export const useCreateMenuCategory = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMenuCategory>>, TError,{data: BodyType<MenuCategoryInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createMenuCategory>>,
+        TError,
+        {data: BodyType<MenuCategoryInput>},
+        TContext
+      > => {
+      return useMutation(getCreateMenuCategoryMutationOptions(options));
+    }
+
+export const getUpdateMenuCategoryUrl = (id: number,) => {
+
+
+
+
+  return `/api/menu-categories/${id}`
+}
+
+/**
+ * @summary Rename a menu category (also updates all menu items using that name)
+ */
+export const updateMenuCategory = async (id: number,
+    menuCategoryUpdate: MenuCategoryUpdate, options?: RequestInit): Promise<MenuCategory> => {
+
+  return customFetch<MenuCategory>(getUpdateMenuCategoryUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      menuCategoryUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateMenuCategoryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMenuCategory>>, TError,{id: number;data: BodyType<MenuCategoryUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMenuCategory>>, TError,{id: number;data: BodyType<MenuCategoryUpdate>}, TContext> => {
+
+const mutationKey = ['updateMenuCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMenuCategory>>, {id: number;data: BodyType<MenuCategoryUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMenuCategory(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMenuCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof updateMenuCategory>>>
+    export type UpdateMenuCategoryMutationBody = BodyType<MenuCategoryUpdate>
+    export type UpdateMenuCategoryMutationError = ErrorType<void>
+
+    /**
+ * @summary Rename a menu category (also updates all menu items using that name)
+ */
+export const useUpdateMenuCategory = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMenuCategory>>, TError,{id: number;data: BodyType<MenuCategoryUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateMenuCategory>>,
+        TError,
+        {id: number;data: BodyType<MenuCategoryUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateMenuCategoryMutationOptions(options));
+    }
+
+export const getDeleteMenuCategoryUrl = (id: number,) => {
+
+
+
+
+  return `/api/menu-categories/${id}`
+}
+
+/**
+ * @summary Delete a category and move its items to "Altro"
+ */
+export const deleteMenuCategory = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteMenuCategoryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteMenuCategoryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMenuCategory>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMenuCategory>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteMenuCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMenuCategory>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteMenuCategory(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMenuCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMenuCategory>>>
+
+    export type DeleteMenuCategoryMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a category and move its items to "Altro"
+ */
+export const useDeleteMenuCategory = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMenuCategory>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMenuCategory>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteMenuCategoryMutationOptions(options));
     }
 
 export const getGetDashboardSummaryUrl = (params?: GetDashboardSummaryParams,) => {

@@ -20,6 +20,8 @@ tags:
     description: Table consumption tracking
   - name: menuItems
     description: Menu item catalogue with prices
+  - name: menuCategories
+    description: Menu category management
 paths:
   /healthz:
     get:
@@ -545,6 +547,82 @@ paths:
         "404":
           description: Not found
 
+  /menu-categories:
+    get:
+      operationId: listMenuCategories
+      tags: [menuCategories]
+      summary: List all menu categories
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuCategory"
+    post:
+      operationId: createMenuCategory
+      tags: [menuCategories]
+      summary: Create a new menu category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuCategoryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuCategory"
+        "409":
+          description: Category already exists
+
+  /menu-categories/{id}:
+    patch:
+      operationId: updateMenuCategory
+      tags: [menuCategories]
+      summary: Rename a menu category (also updates all menu items using that name)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuCategoryUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuCategory"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteMenuCategory
+      tags: [menuCategories]
+      summary: Delete a category and move its items to "Altro"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -975,6 +1053,33 @@ components:
           format: float
         notes:
           type: string
+
+    MenuCategory:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        createdAt:
+          type: string
+
+    MenuCategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+
+    MenuCategoryUpdate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
 
     DashboardSummary:
       type: object
