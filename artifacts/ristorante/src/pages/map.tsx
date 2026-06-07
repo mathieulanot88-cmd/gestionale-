@@ -144,7 +144,7 @@ export function MapView() {
   // Dialog state
   const [editingTable, setEditingTable] = useState<(TableFormData & { id?: number }) | null>(null);
   const [removingFromService, setRemovingFromService] = useState<{ id: number; number: string } | null>(null);
-  const [consumptionTable, setConsumptionTable] = useState<{ id: number; number: string } | null>(null);
+  const [consumptionTable, setConsumptionTable] = useState<{ id: number; number: string; customerName?: string | null; guestsCount?: number | null } | null>(null);
 
   const formattedDate = format(date, "yyyy-MM-dd");
   const queryClient = useQueryClient();
@@ -614,7 +614,7 @@ export function MapView() {
                                 size="sm"
                                 variant="outline"
                                 className="w-full gap-1.5"
-                                onClick={() => setConsumptionTable({ id: table.tableId, number: table.tableNumber })}
+                                onClick={() => setConsumptionTable({ id: table.tableId, number: table.tableNumber, customerName: table.customerName, guestsCount: table.guestsCount })}
                                 data-testid={`btn-consumptions-${table.tableId}`}
                               >
                                 <UtensilsCrossed className="w-3.5 h-3.5" />
@@ -720,6 +720,8 @@ export function MapView() {
           onOpenChange={(open) => { if (!open) setConsumptionTable(null); }}
           tableId={consumptionTable.id}
           tableNumber={consumptionTable.number}
+          customerName={consumptionTable.customerName}
+          guestsCount={consumptionTable.guestsCount}
           date={date}
           service={service}
         />

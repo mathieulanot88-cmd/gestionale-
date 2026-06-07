@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Minus, Plus, Trash2, Loader2, UtensilsCrossed, Euro } from "lucide-react";
+import { Minus, Plus, Trash2, Loader2, UtensilsCrossed, Euro, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -27,11 +27,13 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   tableId: number;
   tableNumber: string;
+  customerName?: string | null;
+  guestsCount?: number | null;
   date: Date;
   service: "pranzo" | "cena";
 }
 
-export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, date, service }: Props) {
+export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, customerName, guestsCount, date, service }: Props) {
   const dateStr = format(date, "yyyy-MM-dd");
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -131,9 +133,20 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
               <UtensilsCrossed className="w-5 h-5 text-primary" />
               Consumazioni — Tavolo {tableNumber}
             </DialogTitle>
-            <p className="text-sm text-muted-foreground">
-              {format(date, "dd/MM/yyyy")} · {service === "pranzo" ? "Pranzo" : "Cena"}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+              <span className="text-sm text-muted-foreground">
+                {format(date, "dd/MM/yyyy")} · {service === "pranzo" ? "Pranzo" : "Cena"}
+              </span>
+              {customerName && (
+                <span className="text-sm font-semibold text-foreground">{customerName}</span>
+              )}
+              {guestsCount != null && guestsCount > 0 && (
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <Users className="w-3.5 h-3.5" />
+                  {guestsCount} {guestsCount === 1 ? "ospite" : "ospiti"}
+                </span>
+              )}
+            </div>
           </DialogHeader>
         </div>
 
