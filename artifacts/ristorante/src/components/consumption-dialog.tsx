@@ -36,6 +36,8 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [customName, setCustomName] = useState("");
+  // Track which menu item button was just clicked for the blue flash feedback
+  const [flashedId, setFlashedId] = useState<number | null>(null);
 
   const params = { date: dateStr, service };
   const queryKey = getGetConsumptionsQueryKey(tableId, params);
@@ -58,8 +60,15 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getGetConsumptionsQueryKey(tableId, params) });
 
-  const handleAdd = (name: string, unitPrice?: number) => {
+  const handleAdd = (name: string, unitPrice?: number, menuItemId?: number) => {
     if (!name.trim()) return;
+
+    // Trigger blue flash feedback
+    if (menuItemId !== undefined) {
+      setFlashedId(menuItemId);
+      setTimeout(() => setFlashedId(null), 600);
+    }
+
     const existing = items.find(i => i.name.toLowerCase() === name.trim().toLowerCase());
     if (existing) {
       updateItem.mutate(
@@ -111,42 +120,53 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] flex flex-col">
+      <DialogContent className="w-[95vw] max-w-2xl max-h-[92vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <UtensilsCrossed className="w-4 h-4 text-primary" />
+          <DialogTitle className="flex items-center gap-2 text-lg">
+            <UtensilsCrossed className="w-5 h-5 text-primary" />
             Consumazioni — Tavolo {tableNumber}
           </DialogTitle>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {format(date, "dd/MM/yyyy")} · {service === "pranzo" ? "Pranzo" : "Cena"}
           </p>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto space-y-4 py-2 min-h-0">
+        <div className="flex-1 overflow-y-auto space-y-5 py-2 min-h-0">
           {/* Quick-add from listino */}
           {menuItems.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Dal listino</p>
-              <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wide">Dal listino</p>
+              <div className="space-y-3">
                 {Object.entries(groupedMenu).map(([cat, catItems]) => (
                   <div key={cat}>
-                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">{cat}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {catItems.map(mi => (
-                        <button
-                          key={mi.id}
-                          type="button"
-                          onClick={() => handleAdd(mi.name, mi.price > 0 ? mi.price : undefined)}
-                          className="group flex items-center gap-1 px-2.5 py-1 text-xs rounded-full border border-border hover:bg-primary/10 hover:border-primary hover:text-primary transition-colors"
-                        >
-                          <span>{mi.name}</span>
-                          {mi.price > 0 && (
-                            <span className="text-[10px] text-muted-foreground group-hover:text-primary/70 font-mono">
-                              €{mi.price.toFixed(2)}
-                            </span>
-                          )}
-                        </button>
-                      ))}
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">{cat}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {catItems.map(mi => {
+                        const isFlashed = flashedId === mi.id;
+                        return (
+                          <button
+                            key={mi.id}
+                            type="button"
+                            onClick={() => handleAdd(mi.name, mi.price > 0 ? mi.price : undefined, mi.id)}
+                            className={cn(
+                              "flex flex-col items-center justify-center gap-0.5 px-4 py-3 rounded-xl border-2 transition-all duration-200 min-w-[80px] select-none active:scale-95",
+                              isFlashed
+                                ? "bg-blue-500 border-blue-500 text-white scale-95"
+                                : "bg-card border-border hover:border-primary hover:bg-primary/5 hover:text-primary"
+                            )}
+                          >
+                            <span className="text-sm font-semibold leading-tight text-center">{mi.name}</span>
+                            {mi.price > 0 && (
+                              <span className={cn(
+                                "text-xs font-mono",
+                                isFlashed ? "text-blue-100" : "text-muted-foreground"
+                              )}>
+                                €{mi.price.toFixed(2)}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
@@ -161,73 +181,70 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
               value={customName}
               onChange={e => setCustomName(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") handleAdd(customName); }}
-              className="text-sm"
+              className="text-base h-11"
             />
             <Button
-              size="sm"
+              size="default"
               variant="outline"
               onClick={() => handleAdd(customName)}
               disabled={!customName.trim() || addItem.isPending}
-              className="shrink-0"
+              className="shrink-0 h-11 px-4"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-5 h-5" />
             </Button>
           </div>
 
           {/* Items list */}
           <div>
-            <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
+            <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
               Riepilogo{totalItems > 0 ? ` · ${totalItems} pezzi` : ""}
             </p>
             {isLoading ? (
               <div className="flex justify-center py-6">
-                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
               </div>
             ) : items.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4 bg-muted/30 rounded-lg">
+              <p className="text-sm text-muted-foreground text-center py-6 bg-muted/30 rounded-xl">
                 Nessuna consumazione registrata.
               </p>
             ) : (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {items.map(item => (
                   <div
                     key={item.id}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors group"
+                    className="flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/40 hover:bg-muted/60 transition-colors group"
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{item.name}</p>
+                      <p className="text-base font-medium truncate">{item.name}</p>
                       {item.unitPrice != null && (
-                        <p className="text-[11px] text-muted-foreground font-mono">
+                        <p className="text-xs text-muted-foreground font-mono">
                           €{item.unitPrice.toFixed(2)} × {item.quantity} = €{(item.unitPrice * item.quantity).toFixed(2)}
                         </p>
                       )}
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleQty(item.id, item.quantity, -1)}
-                        className={cn(
-                          "w-6 h-6 rounded-full border border-border flex items-center justify-center transition-colors",
-                          "hover:bg-destructive/10 hover:border-destructive hover:text-destructive"
-                        )}
+                        className="w-8 h-8 rounded-full border-2 border-border flex items-center justify-center transition-colors hover:bg-destructive/10 hover:border-destructive hover:text-destructive"
                       >
-                        <Minus className="w-3 h-3" />
+                        <Minus className="w-4 h-4" />
                       </button>
-                      <span className="w-6 text-center text-sm font-bold tabular-nums">{item.quantity}</span>
+                      <span className="w-7 text-center text-base font-bold tabular-nums">{item.quantity}</span>
                       <button
                         type="button"
                         onClick={() => handleQty(item.id, item.quantity, +1)}
-                        className="w-6 h-6 rounded-full border border-border flex items-center justify-center hover:bg-primary/10 hover:border-primary hover:text-primary transition-colors"
+                        className="w-8 h-8 rounded-full border-2 border-border flex items-center justify-center hover:bg-primary/10 hover:border-primary hover:text-primary transition-colors"
                       >
-                        <Plus className="w-3 h-3" />
+                        <Plus className="w-4 h-4" />
                       </button>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleDelete(item.id)}
-                      className="opacity-0 group-hover:opacity-100 w-6 h-6 rounded-full flex items-center justify-center hover:bg-destructive/10 hover:text-destructive transition-all"
+                      className="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-full flex items-center justify-center hover:bg-destructive/10 hover:text-destructive transition-all"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
@@ -238,16 +255,16 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
 
         {/* Total footer */}
         {hasPrices && items.length > 0 && (
-          <div className="border-t pt-3 mt-1">
+          <div className="border-t pt-3 mt-1 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Euro className="w-4 h-4" />
                 <span>Totale</span>
                 {items.some(i => i.unitPrice == null) && (
-                  <span className="text-[10px] text-amber-600">(voci senza prezzo escluse)</span>
+                  <span className="text-xs text-amber-600">(voci senza prezzo escluse)</span>
                 )}
               </div>
-              <span className="text-xl font-bold font-mono text-primary">
+              <span className="text-2xl font-bold font-mono text-primary">
                 € {totalEuro.toFixed(2)}
               </span>
             </div>
