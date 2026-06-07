@@ -263,7 +263,7 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
         </div>{/* end scrollable content */}
 
         {/* Sticky footer */}
-        <div className="shrink-0 border-t px-5 pt-4 pb-5 bg-background space-y-3">
+        <div className="shrink-0 border-t px-5 pt-4 pb-safe bg-background space-y-3" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom, 20px))" }}>
           {hasPrices && items.length > 0 && (
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
