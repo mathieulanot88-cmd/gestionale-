@@ -120,7 +120,7 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] max-w-2xl max-h-[92vh] flex flex-col">
+      <DialogContent className="w-screen h-screen max-w-none max-h-none rounded-none flex flex-col p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <UtensilsCrossed className="w-5 h-5 text-primary" />
