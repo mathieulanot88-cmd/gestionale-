@@ -120,18 +120,26 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-screen h-screen max-w-none max-h-none rounded-none flex flex-col p-6">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg">
-            <UtensilsCrossed className="w-5 h-5 text-primary" />
-            Consumazioni — Tavolo {tableNumber}
-          </DialogTitle>
-          <p className="text-sm text-muted-foreground">
-            {format(date, "dd/MM/yyyy")} · {service === "pranzo" ? "Pranzo" : "Cena"}
-          </p>
-        </DialogHeader>
+      <DialogContent
+        className="w-screen h-screen max-w-none max-h-none rounded-none flex flex-col p-0 overflow-hidden"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        {/* Sticky header */}
+        <div className="shrink-0 px-5 pt-5 pb-3 border-b bg-background">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <UtensilsCrossed className="w-5 h-5 text-primary" />
+              Consumazioni — Tavolo {tableNumber}
+            </DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              {format(date, "dd/MM/yyyy")} · {service === "pranzo" ? "Pranzo" : "Cena"}
+            </p>
+          </DialogHeader>
+        </div>
 
-        <div className="flex-1 overflow-y-auto space-y-5 py-2 min-h-0">
+        {/* Scrollable content */}
+        <div className="flex-1 overflow-y-auto overscroll-contain -webkit-overflow-scrolling-touch">
+        <div className="space-y-5 px-5 py-4">
           {/* Quick-add from listino */}
           {menuItems.length > 0 && (
             <div>
@@ -242,7 +250,7 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
                     <button
                       type="button"
                       onClick={() => handleDelete(item.id)}
-                      className="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-full flex items-center justify-center hover:bg-destructive/10 hover:text-destructive transition-all"
+                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 w-8 h-8 rounded-full flex items-center justify-center hover:bg-destructive/10 hover:text-destructive transition-all"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -252,9 +260,10 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
             )}
           </div>
         </div>
+        </div>{/* end scrollable content */}
 
-        {/* Total + confirm footer */}
-        <div className="border-t pt-4 mt-1 shrink-0 space-y-3">
+        {/* Sticky footer */}
+        <div className="shrink-0 border-t px-5 pt-4 pb-5 bg-background space-y-3">
           {hasPrices && items.length > 0 && (
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
