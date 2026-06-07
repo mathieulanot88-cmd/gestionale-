@@ -259,32 +259,32 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
               </div>
             )}
           </div>
+
+          {/* Total + confirm — scroll with content */}
+          <div className="border-t pt-4 mt-2 space-y-3" style={{ paddingBottom: "max(24px, env(safe-area-inset-bottom, 24px))" }}>
+            {hasPrices && items.length > 0 && (
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Euro className="w-4 h-4" />
+                  <span>Totale</span>
+                  {items.some(i => i.unitPrice == null) && (
+                    <span className="text-xs text-amber-600">(voci senza prezzo escluse)</span>
+                  )}
+                </div>
+                <span className="text-2xl font-bold font-mono text-primary">
+                  € {totalEuro.toFixed(2)}
+                </span>
+              </div>
+            )}
+            <Button
+              className="w-full h-14 text-lg font-semibold"
+              onClick={() => onOpenChange(false)}
+            >
+              Conferma e torna alla mappa
+            </Button>
+          </div>
         </div>
         </div>{/* end scrollable content */}
-
-        {/* Sticky footer */}
-        <div className="shrink-0 border-t px-5 pt-4 pb-safe bg-background space-y-3" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom, 20px))" }}>
-          {hasPrices && items.length > 0 && (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Euro className="w-4 h-4" />
-                <span>Totale</span>
-                {items.some(i => i.unitPrice == null) && (
-                  <span className="text-xs text-amber-600">(voci senza prezzo escluse)</span>
-                )}
-              </div>
-              <span className="text-2xl font-bold font-mono text-primary">
-                € {totalEuro.toFixed(2)}
-              </span>
-            </div>
-          )}
-          <Button
-            className="w-full h-14 text-lg font-semibold"
-            onClick={() => onOpenChange(false)}
-          >
-            Conferma e torna alla mappa
-          </Button>
-        </div>
       </DialogContent>
     </Dialog>
   );
