@@ -253,9 +253,9 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
           </div>
         </div>
 
-        {/* Total footer */}
-        {hasPrices && items.length > 0 && (
-          <div className="border-t pt-3 mt-1 shrink-0">
+        {/* Total + confirm footer */}
+        <div className="border-t pt-4 mt-1 shrink-0 space-y-3">
+          {hasPrices && items.length > 0 && (
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Euro className="w-4 h-4" />
@@ -268,8 +268,14 @@ export function ConsumptionDialog({ open, onOpenChange, tableId, tableNumber, da
                 € {totalEuro.toFixed(2)}
               </span>
             </div>
-          </div>
-        )}
+          )}
+          <Button
+            className="w-full h-14 text-lg font-semibold"
+            onClick={() => onOpenChange(false)}
+          >
+            Conferma e torna alla mappa
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
