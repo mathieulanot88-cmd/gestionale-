@@ -38,7 +38,7 @@ services:
       # like the Replit router did with path-based service routing.
       - type: rewrite
         source: /api/*
-        destination: https://gestionale-api.onrender.com/api/*
+        destination: https://gestionale-api-lb4o.onrender.com/api/*
       # SPA fallback for client-side routing (wouter).
       - type: rewrite
         source: /*
