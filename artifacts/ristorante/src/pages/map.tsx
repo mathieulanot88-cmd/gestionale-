@@ -564,7 +564,7 @@ export function MapView() {
                             className="relative w-full h-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-inherit group"
                             onMouseDown={(e) => handleMouseDown(e, table.tableId, table.x, table.y)}
                             onTouchStart={(e) => { const t = e.touches[0]; startDrag(t.clientX, t.clientY, table.tableId, table.x, table.y); }}
-                            onClick={(e) => { if (didDragRef.current) { e.preventDefault(); e.stopPropagation(); } }}
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
                           >
                             <div
                               className={cn(
